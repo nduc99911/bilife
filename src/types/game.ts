@@ -365,6 +365,9 @@ export interface BusinessIndustryItem {
   volatility: number;
 }
 
+export type SupplierTier = 'cheap' | 'standard' | 'imported';
+export type ProductionMode = 'conservative' | 'normal' | 'overdrive';
+
 export interface PlayerBusiness {
   uid: string;
   industryId: string;
@@ -380,6 +383,14 @@ export interface PlayerBusiness {
   lastYearProfit: number;
   valuation: number;
   totalInvested: number;
+  // v5.5 Real-World CEO Executive Fields (optional for 100% save compatibility)
+  supplierTier?: SupplierTier;
+  productionMode?: ProductionMode;
+  automationLevel?: number; // 0-5 AI & Robot factory automation
+  employeeMorale?: number; // 0-100 workforce morale
+  isPublicIPO?: boolean; // Listed on Stock Exchange
+  globalExportOpen?: boolean; // Exporting internationally
+  big4Audited?: boolean; // Tax & governance optimized
 }
 
 export type HeirloomRarity = 'common' | 'rare' | 'epic' | 'mythic';

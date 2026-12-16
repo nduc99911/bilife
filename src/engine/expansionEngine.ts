@@ -602,6 +602,13 @@ export function startPlayerBusiness(
       lastYearProfit: 0,
       valuation: ind.startupCapital,
       totalInvested: ind.startupCapital,
+      supplierTier: 'standard',
+      productionMode: 'normal',
+      automationLevel: 0,
+      employeeMorale: 78,
+      isPublicIPO: false,
+      globalExportOpen: false,
+      big4Audited: false,
     },
     logs: pushLog(
       state.logs,
@@ -781,6 +788,14 @@ export function tickBusinessAnnual(state: LifeState, rng: RNG): LifeState {
   const ind = BUSINESS_INDUSTRIES.find((i) => i.id === biz.industryId);
   if (!ind) return state;
 
+  const supplier = biz.supplierTier ?? 'standard';
+  const prodMode = biz.productionMode ?? 'normal';
+  const autoLvl = biz.automationLevel ?? 0;
+  const morale = biz.employeeMorale ?? 75;
+  const isIPO = biz.isPublicIPO ?? false;
+  const hasExport = biz.globalExportOpen ?? false;
+  const hasBig4 = biz.big4Audited ?? false;
+
   const pricingRevMult =
     biz.pricing === 'premium'
       ? biz.productQuality >= 75
@@ -789,6 +804,13 @@ export function tickBusinessAnnual(state: LifeState, rng: RNG): LifeState {
       : biz.pricing === 'budget'
         ? 0.92
         : 1.06;
+
+  const supplierCostMult = supplier === 'cheap' ? 0.86 : supplier === 'imported' ? 1.14 : 1.0;
+  const prodRevMult = prodMode === 'overdrive' ? 1.26 : prodMode === 'conservative' ? 0.85 : 1.0;
+  const prodCostMult = prodMode === 'overdrive' ? 1.18 : prodMode === 'conservative' ? 0.82 : 1.0;
+  const autoCostMult = 1 - autoLvl * 0.05; // Up to -25% operating cost!
+  const moraleRevMult = 0.82 + (morale / 100) * 0.34;
+  const exportRevMult = hasExport ? 1.24 : 1.0;
 
   const mktRevMult = 0.88 + biz.marketingLevel * 0.12;
   const mktExtraCost = ind.operatingCostPerBranch * (biz.marketingLevel - 1) * 0.14;
@@ -800,22 +822,41 @@ export function tickBusinessAnnual(state: LifeState, rng: RNG): LifeState {
     biz.branches *
       ind.baseRevenuePerBranch *
       pricingRevMult *
+      prodRevMult *
+      moraleRevMult *
+      exportRevMult *
       mktRevMult *
       qualityMult *
       smartsBonus *
       macroSwing,
   );
   const totalCost = Math.round(
-    biz.branches * (ind.operatingCostPerBranch + mktExtraCost),
+    biz.branches *
+      (ind.operatingCostPerBranch * supplierCostMult * prodCostMult * autoCostMult + mktExtraCost),
   );
   const profit = revenue - totalCost;
-  const afterTaxProfit = profit > 0 ? Math.round(profit * 0.8) : profit;
+  const taxKeepRate = hasBig4 ? 0.87 : 0.8;
+  const afterTaxProfit = profit > 0 ? Math.round(profit * taxKeepRate) : profit;
 
-  const newValuation = Math.max(
+  const peMultiple = isIPO ? 5.8 : 4.3;
+  const fundamentalValuation = Math.max(
     Math.round(ind.startupCapital * 0.35),
     Math.round(
-      biz.branches * ind.branchCost * 0.9 + Math.max(0, afterTaxProfit) * 4.2,
+      biz.branches * ind.branchCost * (isIPO ? 1.25 : 0.95) +
+        Math.max(0, afterTaxProfit) * peMultiple,
     ),
+  );
+  // Preserve strategic M&A / IPO / CEO decision valuation gains when business is healthy!
+  const newValuation =
+    afterTaxProfit >= 0
+      ? Math.max(fundamentalValuation, Math.round(biz.valuation * 1.03))
+      : Math.max(Math.round(ind.startupCapital * 0.35), Math.round((fundamentalValuation + biz.valuation * 0.82) / 2));
+
+  const nextMorale = clamp(
+    morale + (prodMode === 'overdrive' ? -6 : 1) + (afterTaxProfit > 0 ? 2 : -5),
+  );
+  const nextQuality = clamp(
+    biz.productQuality + (supplier === 'cheap' ? -2 : supplier === 'imported' ? 2 : 0),
   );
 
   return {
@@ -830,6 +871,8 @@ export function tickBusinessAnnual(state: LifeState, rng: RNG): LifeState {
       lastYearRevenue: revenue,
       lastYearProfit: afterTaxProfit,
       valuation: newValuation,
+      productQuality: nextQuality,
+      employeeMorale: nextMorale,
       brandReputation: clamp(biz.brandReputation + (afterTaxProfit > 0 ? 3 : -4)),
     },
     logs: pushLog(

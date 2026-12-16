@@ -146,6 +146,9 @@ interface SpecialCareersPanelProps {
   onAthleteAction: (act: 'train' | 'doping' | 'transfer') => void;
   onStartStarCareer: (role: SpecialStarRole) => void;
   onStarAction: (payload: string) => void;
+  onExtraRoleAction?: (
+    act: 'ath_shoe_deal' | 'ath_cryo_recovery' | 'star_brand_empire',
+  ) => void;
 }
 
 export const SpecialCareersPanel: React.FC<SpecialCareersPanelProps> = ({
@@ -155,6 +158,7 @@ export const SpecialCareersPanel: React.FC<SpecialCareersPanelProps> = ({
   onAthleteAction,
   onStartStarCareer,
   onStarAction,
+  onExtraRoleAction,
 }) => {
   const [selectedGenre, setSelectedGenre] = useState<string>(MUSIC_GENRES[0]);
 
@@ -240,6 +244,32 @@ export const SpecialCareersPanel: React.FC<SpecialCareersPanelProps> = ({
                   <span>✈️ Đàm phán Chuyển nhượng sang CLB Quốc tế lớn hơn</span>
                   <span className="pill-tag tag-money">Tăng lương</span>
                 </button>
+                {onExtraRoleAction && (
+                  <>
+                    <button
+                      type="button"
+                      className="catalog-item-btn"
+                      onClick={() => {
+                        soundFX.playCash();
+                        onExtraRoleAction('ath_shoe_deal');
+                      }}
+                    >
+                      <span>👟 Ký Hợp đồng Ra mắt Giày Thể thao Chữ ký riêng</span>
+                      <span className="pill-tag tag-money">Bản quyền</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="catalog-item-btn"
+                      onClick={() => {
+                        soundFX.playPop();
+                        onExtraRoleAction('ath_cryo_recovery');
+                      }}
+                    >
+                      <span>🧊 Phục hồi Cơ bắp Buồng lạnh Nitơ Cryotherapy (+16% SK)</span>
+                      <span className="pill-tag mono-num">35 tr ₫</span>
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="catalog-item-btn"
@@ -367,10 +397,25 @@ export const SpecialCareersPanel: React.FC<SpecialCareersPanelProps> = ({
                   ))}
                 </div>
               )}
+              {onExtraRoleAction && life.specialCareer.role !== 'astronaut' && (
+                <button
+                  type="button"
+                  className="catalog-item-btn"
+                  style={{ marginTop: 8 }}
+                  onClick={() => {
+                    soundFX.playCash();
+                    onExtraRoleAction('star_brand_empire');
+                  }}
+                >
+                  <div>
+                    <div className="item-title">💄 Ra mắt Thương hiệu Nước hoa & Thời trang Ngôi Sao</div>
+                    <div className="muted-sm">Hốt bạc trăm triệu nhờ sức hút tên tuổi Hạng A!</div>
+                  </div>
+                  <span className="pill-tag tag-money">Kinh doanh Sao</span>
+                </button>
+              )}
             </div>
           )}
-
-          {/* SIGN NEW SPECIAL CAREERS */}
           <div className="panel-box">
             <div className="panel-box-head">
               <Rocket size={18} className="text-cobalt" />
@@ -489,6 +534,14 @@ interface PoliticsRoyaltyPanelProps {
     platform: 'economy' | 'education' | 'security' | 'welfare',
   ) => void;
   onPoliticalAction: (act: 'speech' | 'pass_law' | 'lobby_bribe') => void;
+  onExtraRoleAction?: (
+    act:
+      | 'pol_megaproject'
+      | 'pol_anticorruption'
+      | 'pol_summit'
+      | 'roy_state_banquet'
+      | 'roy_knighthood',
+  ) => void;
 }
 
 export const PoliticsRoyaltyPanel: React.FC<PoliticsRoyaltyPanelProps> = ({
@@ -497,6 +550,7 @@ export const PoliticsRoyaltyPanel: React.FC<PoliticsRoyaltyPanelProps> = ({
   onRoyalAction,
   onRunPolitics,
   onPoliticalAction,
+  onExtraRoleAction,
 }) => {
   const [platform, setPlatform] = useState<'economy' | 'education' | 'security' | 'welfare'>(
     'economy',
@@ -543,6 +597,32 @@ export const PoliticsRoyaltyPanel: React.FC<PoliticsRoyaltyPanelProps> = ({
               <span>📜 Ban hành Chiếu chỉ Hoàng gia mới</span>
               <span className="pill-tag">Sắc lệnh</span>
             </button>
+            {onExtraRoleAction && (
+              <>
+                <button
+                  type="button"
+                  className="catalog-item-btn"
+                  onClick={() => {
+                    soundFX.playCash();
+                    onExtraRoleAction('roy_state_banquet');
+                  }}
+                >
+                  <span>🏰 Mở Đại Quốc Yến Chiêu đãi Nguyên thủ Thế giới (+12% Uy vọng)</span>
+                  <span className="pill-tag mono-num">250 tr ₫</span>
+                </button>
+                <button
+                  type="button"
+                  className="catalog-item-btn"
+                  onClick={() => {
+                    soundFX.playSuccess();
+                    onExtraRoleAction('roy_knighthood');
+                  }}
+                >
+                  <span>⚔️ Lễ Phong Tước Hiệp Sĩ cho Hiền tài Quốc gia (+10% Uy vọng)</span>
+                  <span className="pill-tag">Phong tước</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="catalog-item-btn"
@@ -640,6 +720,43 @@ export const PoliticsRoyaltyPanel: React.FC<PoliticsRoyaltyPanelProps> = ({
                   <span>⚖️ Đệ trình & Thông qua Đạo luật Cải cách Dân sinh</span>
                   <span className="pill-tag">Lập pháp</span>
                 </button>
+                {onExtraRoleAction && (
+                  <>
+                    <button
+                      type="button"
+                      className="catalog-item-btn"
+                      onClick={() => {
+                        soundFX.playSuccess();
+                        onExtraRoleAction('pol_megaproject');
+                      }}
+                    >
+                      <span>🛣️ Khởi công Siêu Dự án Cao tốc Bắc - Nam & Metro (+14% Tín nhiệm)</span>
+                      <span className="pill-tag">Hạ tầng</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="catalog-item-btn"
+                      onClick={() => {
+                        soundFX.playSuccess();
+                        onExtraRoleAction('pol_anticorruption');
+                      }}
+                    >
+                      <span>🔥 Chiến dịch Đốt Lò Chống Tham nhũng Không Vùng Cấm (+18% Tín nhiệm)</span>
+                      <span className="pill-tag tag-money">Trong sạch</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="catalog-item-btn"
+                      onClick={() => {
+                        soundFX.playPop();
+                        onExtraRoleAction('pol_summit');
+                      }}
+                    >
+                      <span>🤝 Chủ trì Hội nghị Thượng đỉnh Kinh tế Quốc tế hút vốn FDI</span>
+                      <span className="pill-tag">Ngoại giao</span>
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="catalog-item-btn"

@@ -84,6 +84,13 @@ import {
   performSocialVarietyAction,
   spinDestinyWheel,
 } from './varietyEngine';
+import {
+  getProfessionSpecificActions,
+  performCeoExecutiveAction,
+  performExpandedSpecialRoleAction,
+  performProfessionSpecificAction,
+  performWorkplaceRealLifeAction,
+} from './careerMasteryEngine';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -718,5 +725,60 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
       primaryEventIds.push(tycoon.activeEvent!.id);
     }
     expect(new Set(primaryEventIds).size).toBe(18);
+  });
+
+  it('supports v5.5 18-function CEO Executive Cockpit (IPO, M&A Rival Acquisition, AI Automation, Export, ESOP) & 26-Career Mastery', () => {
+    const rng = createSeededRng(5555);
+    for (const tr of CAREER_TRACKS) {
+      expect(getProfessionSpecificActions(tr.id)).toHaveLength(4);
+    }
+
+    // 1. Test Regular Career Mastery (Profession-specific actions, Ask for Promotion & Job Hopping +Salary!)
+    let surgeon = createNewLife({ fullName: 'Đỗ Hoàng Phúc', gender: 'male' }, rng);
+    surgeon = { ...surgeon, age: 27, smarts: 95, cash: 500_000_000, degrees: ['medicine'] };
+    surgeon = completeJobInterview(surgeon, 'plastic_surgeon', true, rng);
+    surgeon = performProfessionSpecificAction(surgeon, 0, rng); // +KPI
+    surgeon = performProfessionSpecificAction(surgeon, 1, () => 0.1); // VIP Surgery bonus
+    surgeon = performWorkplaceRealLifeAction(surgeon, 'cert_training', rng);
+    surgeon = performWorkplaceRealLifeAction(surgeon, 'team_drinks', rng);
+    surgeon = performWorkplaceRealLifeAction(surgeon, 'ask_promotion', rng);
+    expect(surgeon.job?.tierIndex).toBe(1);
+    const salBeforeHop = surgeon.job!.salary;
+    surgeon = performWorkplaceRealLifeAction(surgeon, 'job_hop_rival', () => 0.1);
+    expect(surgeon.job!.salary).toBeGreaterThan(salBeforeHop * 1.15);
+
+    // 2. Test Full CEO Executive Cockpit (AI Automation, Rival M&A +3 branches, Global Export, IPO Stock Exchange & Dividend!)
+    let ceo = startPlayerBusiness(
+      { ...surgeon, job: null, cash: 350_000_000_000 },
+      'megacity_developer',
+      'Huỳnh Tập Đoàn Group',
+      rng,
+    );
+    ceo = performCeoExecutiveAction(ceo, { type: 'set_supplier', tier: 'imported' }, rng);
+    ceo = performCeoExecutiveAction(ceo, { type: 'set_production', mode: 'overdrive' }, rng);
+    ceo = performCeoExecutiveAction(ceo, { type: 'upgrade_automation' }, rng);
+    ceo = performCeoExecutiveAction(ceo, { type: 'esop_bonus' }, rng);
+    ceo = performCeoExecutiveAction(ceo, { type: 'headhunt_csuite' }, rng);
+    ceo = performCeoExecutiveAction(ceo, { type: 'acquire_rival' }, rng);
+    expect(ceo.business?.branches).toBe(4);
+    ceo = performCeoExecutiveAction(ceo, { type: 'open_global_export' }, rng);
+    expect(ceo.business?.globalExportOpen).toBe(true);
+    ceo = performCeoExecutiveAction(ceo, { type: 'big4_audit_tax' }, rng);
+
+    const cashBeforeIpo = ceo.cash;
+    const valBeforeIpo = ceo.business!.valuation;
+    ceo = performCeoExecutiveAction(ceo, { type: 'launch_ipo' }, rng);
+    expect(ceo.business?.isPublicIPO).toBe(true);
+    expect(ceo.cash).toBeGreaterThan(cashBeforeIpo);
+    expect(ceo.business!.valuation).toBeGreaterThan(valBeforeIpo * 1.35);
+
+    const cashBeforeDiv = ceo.cash;
+    ceo = performCeoExecutiveAction(ceo, { type: 'draw_dividend' }, rng);
+    expect(ceo.cash).toBeGreaterThan(cashBeforeDiv);
+
+    // 3. Test Expanded Special Role Action (Military Command Academy)
+    let soldier = enlistMilitary({ ...ceo, business: null, age: 22, health: 90 }, 'special_forces', rng);
+    soldier = performExpandedSpecialRoleAction(soldier, 'mil_command_academy', () => 0.1);
+    expect(soldier.military?.rankIndex).toBeGreaterThanOrEqual(3);
   });
 });

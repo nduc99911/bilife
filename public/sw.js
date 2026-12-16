@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bilife-vn-v5.0-infinite';
+const CACHE_NAME = 'bilife-vn-v5.5-executive';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

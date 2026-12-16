@@ -86,6 +86,11 @@ import {
   SocialRomanceVarietyPanel,
 } from './VarietyPanels';
 import {
+  ActiveJobMasteryPanel,
+  CeoExecutiveCockpitPanel,
+} from './CareerMasteryPanels';
+import { performExpandedSpecialRoleAction } from '../engine/careerMasteryEngine';
+import {
   CareerTrack,
   DegreeMajorId,
   InvestmentAssetId,
@@ -394,62 +399,15 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                       </div>
                     )}
 
-                  {/* Current Full-time Job */}
+                  {/* Current Full-time Job (14 Real-World Actions Across All 26 Careers!) */}
                   {life.job && !life.inPrison && (
-                    <div className="panel-box panel-highlight">
-                      <div className="panel-box-head">
-                        <Briefcase size={18} className="text-jade" />
-                        <div>
-                          <strong>{life.job.title}</strong>
-                          <div className="muted-sm">
-                            Lương gốc: <strong className="mono-num">{formatVND(life.job.salary)}/năm</strong> • Thâm niên:{' '}
-                            {life.job.yearsInTrack} năm
-                          </div>
-                        </div>
-                      </div>
-                      <div className="progress-inline" style={{ marginTop: 8 }}>
-                        <span>Hiệu suất công việc (KPI)</span>
-                        <strong className="mono-num">{life.job.performance}%</strong>
-                      </div>
-                      <div className="mini-bar-track">
-                        <div
-                          className="mini-bar-fill fill-jade"
-                          style={{ width: `${life.job.performance}%` }}
-                        />
-                      </div>
-                      <div className="btn-row-three" style={{ marginTop: 10 }}>
-                        <button
-                          type="button"
-                          className="small-solid-btn"
-                          onClick={() => {
-                            soundFX.playPop();
-                            props.onWorkHarder();
-                          }}
-                        >
-                          Cày KPI
-                        </button>
-                        <button
-                          type="button"
-                          className="small-solid-btn"
-                          onClick={() => {
-                            soundFX.playPop();
-                            props.onAskRaise();
-                          }}
-                        >
-                          Đòi tăng lương
-                        </button>
-                        <button
-                          type="button"
-                          className="small-danger-btn"
-                          onClick={() => {
-                            soundFX.playPop();
-                            props.onRetireOrQuit();
-                          }}
-                        >
-                          {life.age >= 55 && life.yearsWorkedTotal >= 10 ? 'Nghỉ hưu' : 'Nghỉ việc'}
-                        </button>
-                      </div>
-                    </div>
+                    <ActiveJobMasteryPanel
+                      life={life}
+                      onWorkHarder={props.onWorkHarder}
+                      onAskRaise={props.onAskRaise}
+                      onRetireOrQuit={props.onRetireOrQuit}
+                      onMutateLife={props.onMutateLife}
+                    />
                   )}
 
                   {life.age < 6 && (
@@ -610,6 +568,9 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                   onAthleteAction={(act) => props.onMutateLife((s) => performAthleteAction(s, act))}
                   onStartStarCareer={(r) => props.onMutateLife((s) => startSpecialStarCareer(s, r))}
                   onStarAction={(pl) => props.onMutateLife((s) => performSpecialCareerAction(s, pl))}
+                  onExtraRoleAction={(act) =>
+                    props.onMutateLife((s) => performExpandedSpecialRoleAction(s, act))
+                  }
                 />
               )}
 
@@ -624,133 +585,27 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                   onPoliticalAction={(act) =>
                     props.onMutateLife((s) => performPoliticalAction(s, act))
                   }
+                  onExtraRoleAction={(act) =>
+                    props.onMutateLife((s) => performExpandedSpecialRoleAction(s, act))
+                  }
                 />
               )}
 
-              {/* SUB-TAB: BUSINESS / CEO */}
+              {/* SUB-TAB: BUSINESS / CEO (18-FUNCTION REAL-WORLD EXECUTIVE COCKPIT) */}
               {careerSubTab === 'business' && (
                 <>
                   {life.age < 18 ? (
                     <p className="empty-hint">Đủ 18 tuổi mới được Sở Kế hoạch & Đầu tư cấp phép thành lập Doanh nghiệp!</p>
                   ) : life.business ? (
-                    <div className="panel-box panel-highlight">
-                      <div className="panel-box-head">
-                        <Crown size={18} className="text-gold" />
-                        <div>
-                          <strong>
-                            {life.business.emoji} {life.business.companyName}
-                          </strong>
-                          <div className="muted-sm">
-                            Quy mô: <strong>{life.business.branches} chi nhánh</strong> • Chất lượng SP:{' '}
-                            <strong className="mono-num">{life.business.productQuality}%</strong>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="tomb-stats-grid" style={{ marginBottom: 10 }}>
-                        <div className="tomb-stat-box">
-                          <span>Định giá M&A</span>
-                          <strong className="mono-num text-jade">{formatVND(life.business.valuation)}</strong>
-                        </div>
-                        <div className="tomb-stat-box">
-                          <span>Lợi nhuận năm qua</span>
-                          <strong
-                            className={`mono-num ${life.business.lastYearProfit >= 0 ? 'text-jade' : 'text-danger'}`}
-                          >
-                            {life.business.lastYearProfit >= 0
-                              ? `+${formatVND(life.business.lastYearProfit)}`
-                              : formatVND(life.business.lastYearProfit)}
-                          </strong>
-                        </div>
-                      </div>
-
-                      <div className="muted-sm" style={{ fontWeight: 700, marginBottom: 4 }}>
-                        Chiến lược định giá sản phẩm:
-                      </div>
-                      <div className="segmented-three" style={{ marginBottom: 10 }}>
-                        <button
-                          type="button"
-                          className={life.business.pricing === 'budget' ? 'seg-active' : ''}
-                          onClick={() => props.onSetBusinessPricing('budget')}
-                        >
-                          Bình dân
-                        </button>
-                        <button
-                          type="button"
-                          className={life.business.pricing === 'balanced' ? 'seg-active' : ''}
-                          onClick={() => props.onSetBusinessPricing('balanced')}
-                        >
-                          Cân bằng
-                        </button>
-                        <button
-                          type="button"
-                          className={life.business.pricing === 'premium' ? 'seg-active' : ''}
-                          onClick={() => props.onSetBusinessPricing('premium')}
-                        >
-                          Cao cấp
-                        </button>
-                      </div>
-
-                      <div className="list-stack">
-                        <button
-                          type="button"
-                          className="catalog-item-btn"
-                          onClick={() => {
-                            soundFX.playPop();
-                            props.onCycleBusinessMarketing();
-                          }}
-                        >
-                          <span>📢 Ngân sách Marketing</span>
-                          <span className="pill-tag">Cấp {life.business.marketingLevel}/3</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="catalog-item-btn"
-                          onClick={() => {
-                            soundFX.playCash();
-                            props.onExpandBusiness();
-                          }}
-                        >
-                          <span>🏪 Mở thêm chi nhánh / nhà máy mới</span>
-                          <span className="pill-tag tag-money mono-num">
-                            {formatVND(
-                              BUSINESS_INDUSTRIES.find((b) => b.id === life.business?.industryId)
-                                ?.branchCost ?? 0,
-                            )}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="catalog-item-btn"
-                          onClick={() => {
-                            soundFX.playPop();
-                            props.onLaunchProduct();
-                          }}
-                        >
-                          <span>🚀 Nghiên cứu R&D tung dòng sản phẩm mới</span>
-                          <span className="pill-tag">Tăng định giá</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="catalog-item-btn"
-                          onClick={() => {
-                            soundFX.playCash();
-                            props.onSellBusiness();
-                          }}
-                        >
-                          <div>
-                            <div className="item-title text-jade">💼 Bán Đứt Công Ty (M&A Exit)</div>
-                            <div className="muted-sm">Thu hồi toàn bộ tiền mặt theo định giá hiện tại</div>
-                          </div>
-                          <span className="pill-tag tag-money mono-num">
-                            +{formatVND(life.business.valuation)}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
+                    <CeoExecutiveCockpitPanel
+                      life={life}
+                      onSetBusinessPricing={props.onSetBusinessPricing}
+                      onCycleBusinessMarketing={props.onCycleBusinessMarketing}
+                      onExpandBusiness={props.onExpandBusiness}
+                      onLaunchProduct={props.onLaunchProduct}
+                      onSellBusiness={props.onSellBusiness}
+                      onMutateLife={props.onMutateLife}
+                    />
                   ) : (
                     <div className="panel-box">
                       <div className="panel-box-head">
@@ -835,6 +690,57 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                             </div>
                           </div>
                           <span className="pill-tag tag-danger">Ra trận</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="catalog-item-btn"
+                          onClick={() => {
+                            soundFX.playSuccess();
+                            props.onMutateLife((s) =>
+                              performExpandedSpecialRoleAction(s, 'mil_command_academy'),
+                            );
+                          }}
+                        >
+                          <div>
+                            <div className="item-title">🎓 Học Học Viện Chỉ Huy Tham Mưu Cao Cấp</div>
+                            <div className="muted-sm">+6% Trí tuệ quân sự & cơ hội thăng hàm Sĩ quan / Tướng lĩnh!</div>
+                          </div>
+                          <span className="pill-tag">Tu nghiệp</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="catalog-item-btn"
+                          onClick={() => {
+                            soundFX.playCash();
+                            props.onMutateLife((s) =>
+                              performExpandedSpecialRoleAction(s, 'mil_border_patrol'),
+                            );
+                          }}
+                        >
+                          <div>
+                            <div className="item-title">🌊 Tuần Tra Bảo Vệ Chủ Quyền Biên Cương & Hải Đảo</div>
+                            <div className="muted-sm">+45 tr ₫ phụ cấp đặc thù, +Sức khỏe & +15 Nghiệp lành</div>
+                          </div>
+                          <span className="pill-tag tag-money">+45 tr ₫</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="catalog-item-btn"
+                          onClick={() => {
+                            soundFX.playSuccess();
+                            props.onMutateLife((s) =>
+                              performExpandedSpecialRoleAction(s, 'mil_disaster_relief'),
+                            );
+                          }}
+                        >
+                          <div>
+                            <div className="item-title">🚁 Hành Quân Xuyên Đêm Cứu Trợ Đồng Bào Vùng Lũ</div>
+                            <div className="muted-sm">+22 Nghiệp lành, +10% Danh tiếng Quân đội Nhân dân</div>
+                          </div>
+                          <span className="pill-tag">Cứu trợ</span>
                         </button>
 
                         <button
