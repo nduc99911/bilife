@@ -3084,10 +3084,12 @@ button {
 }
 
 .mini-profile-pill {
-  height: 27px;
-  padding: 0 11px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  height: 28px;
+  padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
   border: 1.5px solid var(--border-strong);
   box-shadow:
