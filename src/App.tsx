@@ -303,6 +303,10 @@ export const App: React.FC = () => {
     !life.job &&
     !life.business &&
     !life.military &&
+    !life.royalty &&
+    !life.politics &&
+    !life.proAthlete &&
+    !life.specialCareer &&
     !life.isRetired &&
     life.education !== 'university_enrolled';
 
@@ -736,6 +740,7 @@ export const App: React.FC = () => {
               setActiveTab(null);
               setShowPrisonEscape(true);
             }}
+            onMutateLife={(updater) => setLife((prev) => updater(prev))}
           />
         )}
       </main>

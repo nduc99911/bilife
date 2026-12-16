@@ -26,6 +26,7 @@ import {
 } from './expansionEngine';
 import {
   advanceOneYear,
+  breakUpOrDivorce,
   buyProperty,
   buyVehicle,
   calculateNetWorth,
@@ -41,6 +42,27 @@ import {
   tradeInvestment,
   tryForBaby,
 } from './lifeEngine';
+import {
+  buyLuxuryCraft,
+  changeDietOrTherapy,
+  deepFamilyRomanceAction,
+  earnLuxuryLicense,
+  enrollGradSchool,
+  interactBlackMarketOrMuseum,
+  manageBankLoan,
+  manageCultCommune,
+  managePrivateZoo,
+  manageSpyAgency,
+  performAthleteAction,
+  performLandlordAction,
+  performPoliticalAction,
+  performRoyalAction,
+  performSpecialCareerAction,
+  practiceMasterySkill,
+  runForPoliticalOffice,
+  signProAthleteCareer,
+  startSpecialStarCareer,
+} from './universeEngine';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -304,5 +326,134 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     expect(calculateNetWorth(life)).toBeGreaterThan(5_000_000_000);
     expect(evaluateRibbon(life)).toBeDefined();
     expect(formatVND(12_500_000)).toBe('12,5 tr ₫');
+  });
+
+  it('supports v3 Universe Job Packs: Royalty, President Politics, Pro Athlete, Musician & Astronaut', () => {
+    const rng = () => 0.25;
+    let royal = createNewLife(
+      { fullName: 'Nguyễn Phúc Bảo Long', gender: 'male', isBornRoyal: true },
+      rng,
+    );
+    expect(royal.royalty).not.toBeNull();
+    expect(royal.royalty?.title).toBe('Hoàng Thái Tử');
+    royal = performRoyalAction(royal, 'charity_tour', rng);
+    expect(royal.royalty?.respect).toBe(92);
+
+    // Politics: run for Mayor then President
+    let pol = createNewLife({ talent: 'scholar' }, rng);
+    pol = { ...pol, age: 38, smarts: 98, karma: 90, fame: 85, cash: 20_000_000_000, degrees: ['law'] };
+    pol = enrollGradSchool(pol, 'law_school', rng);
+    expect(pol.gradDegrees).toContain('law_school');
+
+    pol = runForPoliticalOffice(pol, 3, 'economy', rng);
+    expect(pol.politics?.title).toBe('Tổng Thống Quốc Gia');
+    pol = performPoliticalAction(pol, 'pass_law', rng);
+    expect(pol.politics?.approval).toBeGreaterThan(55);
+
+    // Pro Athlete
+    let ath = createNewLife({ talent: 'athlete' }, rng);
+    ath = { ...ath, age: 20, health: 95 };
+    ath = practiceMasterySkill(ath, 'athletics', rng);
+    ath = signProAthleteCareer(ath, 'football', rng);
+    expect(ath.proAthlete).not.toBeNull();
+    ath = performAthleteAction(ath, 'train', rng);
+    ath = performAthleteAction(ath, 'transfer', rng);
+    expect(ath.proAthlete?.annualSalary).toBeGreaterThan(480_000_000);
+
+    // Musician Album + Astronaut Space Mission
+    let star = createNewLife({ talent: 'artist' }, rng);
+    star = { ...star, age: 24, smarts: 92, degrees: ['cs'] };
+    star = practiceMasterySkill(star, 'music', rng);
+    star = startSpecialStarCareer(star, 'musician', rng);
+    star = performSpecialCareerAction(star, 'Rap / Hip-Hop Đường Phố', rng);
+    expect(star.specialCareer?.releases).toHaveLength(1);
+
+    star = startSpecialStarCareer(star, 'astronaut', rng);
+    expect(star.specialCareer?.role).toBe('astronaut');
+    star = performSpecialCareerAction(star, 'mars_colony', () => 0.8); // safe landing roll
+    expect(star.specialCareer?.missionsCompleted).toBe(1);
+  });
+
+  it('supports v3 Expansion Empires: Landlord, Spy Agency, Cult, Zoo, Museum, Jets & Prenup', () => {
+    const rng = () => 0.35;
+    let emp = createNewLife({ talent: 'tycoon' }, rng);
+    emp = { ...emp, age: 32, cash: 300_000_000_000, smarts: 90 };
+
+    // Bank Loan + Landlord Renovate
+    emp = manageBankLoan(emp, 'borrow_3b', rng);
+    expect(emp.bankLoanBalance).toBe(3_000_000_000);
+    emp = buyProperty(emp, 'street_shophouse', rng);
+    const propId = emp.properties[0].uid;
+    emp = performLandlordAction(emp, propId, 'renovate', rng);
+    expect(emp.properties[0].currentValue).toBeGreaterThan(11_500_000_000);
+    emp = manageBankLoan(emp, 'repay_all', rng);
+    expect(emp.bankLoanBalance).toBe(0);
+
+    // Spy Agency, Cult, Zoo, Black Market & Museum
+    emp = manageSpyAgency(emp, 'open', rng);
+    emp = manageSpyAgency(emp, 'mission_heist', rng);
+    expect(emp.spyAgency?.intelStolen).toBe(1);
+
+    emp = manageCultCommune(emp, 'found', rng);
+    emp = manageCultCommune(emp, 'preach', rng);
+    expect(emp.cult?.followersCount).toBeGreaterThan(35);
+
+    emp = managePrivateZoo(emp, 'open', rng);
+    emp = managePrivateZoo(emp, 'giant_panda', rng);
+    expect(emp.zoo?.exhibits.length).toBe(2);
+
+    emp = interactBlackMarketOrMuseum(emp, 'imperial_sword', () => 0.9); // authentic roll
+    expect(emp.heirlooms.length).toBeGreaterThanOrEqual(1);
+    emp = interactBlackMarketOrMuseum(emp, 'open_museum', rng);
+    expect(emp.museum).not.toBeNull();
+
+    // Private Jet requires Pilot License
+    const blockedJet = buyLuxuryCraft(emp, 'gulfstream_jet', rng);
+    expect(blockedJet.luxuryCrafts).toHaveLength(0);
+    emp = earnLuxuryLicense(emp, 'pilot', rng);
+    emp = buyLuxuryCraft(emp, 'gulfstream_jet', rng);
+    expect(emp.luxuryCrafts).toHaveLength(1);
+
+    // Annual passive income tick across all empires
+    emp = { ...emp, activeEvent: null };
+    emp = advanceOneYear(emp, rng);
+    expect(emp.zoo?.lastYearProfit).toBeGreaterThan(0);
+    expect(emp.museum?.lastYearProfit).toBeGreaterThan(0);
+
+    // Prenup protects 100% cash on divorce, Adoption & Lawsuit work
+    emp = deepFamilyRomanceAction(emp, 'toggle_prenup', rng);
+    expect(emp.hasPrenup).toBe(true);
+    emp = deepFamilyRomanceAction(emp, 'adopt_child', rng);
+    expect(emp.relationships.some((r) => r.role === 'child')).toBe(true);
+
+    emp = {
+      ...emp,
+      relationships: [
+        ...emp.relationships,
+        {
+          id: 'sp_1',
+          name: 'Vợ Hoàng Gia',
+          gender: 'female',
+          role: 'spouse',
+          age: 30,
+          alive: true,
+          relationship: 80,
+          looks: 90,
+          smarts: 85,
+          wealth: 80,
+          craziness: 20,
+          occupation: 'Doanh nhân',
+          yearsKnown: 3,
+        },
+      ],
+    };
+    const cashBeforeDivorce = emp.cash;
+    emp = breakUpOrDivorce(emp, rng);
+    expect(emp.cash).toBe(cashBeforeDivorce); // 0 lost thanks to Prenup!
+
+    emp = changeDietOrTherapy(emp, 'mediterranean', rng);
+    expect(emp.diet).toBe('mediterranean');
+    emp = changeDietOrTherapy(emp, 'file_lawsuit', () => 0.2);
+    expect(emp.cash).toBeGreaterThan(cashBeforeDivorce);
   });
 });

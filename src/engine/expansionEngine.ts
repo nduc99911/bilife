@@ -24,7 +24,7 @@ import {
   WillPlan,
 } from '../types/game';
 
-type RNG = () => number;
+import { createDefaultUniverseSlice } from './universeEngine';
 
 function clamp(val: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, Math.round(val)));
@@ -33,6 +33,8 @@ function clamp(val: number, min = 0, max = 100): number {
 function randInt(min: number, max: number, rng: RNG = Math.random): number {
   return Math.floor(rng() * (max - min + 1)) + min;
 }
+
+type RNG = () => number;
 
 let expIdCounter = 0;
 
@@ -64,17 +66,21 @@ function pushLog(
 export function computeFullNetWorth(state: LifeState): number {
   const propVal = (state.properties ?? []).reduce((s, p) => s + p.currentValue, 0);
   const vehVal = (state.vehicles ?? []).reduce((s, v) => s + v.currentValue, 0);
+  const craftVal = (state.luxuryCrafts ?? []).reduce((s, c) => s + c.currentValue, 0);
   const invVal = (state.holdings ?? []).reduce((s, h) => {
     const m = state.markets.find((mk) => mk.id === h.assetId);
     return s + (m ? h.units * m.unitPrice : 0);
   }, 0);
   const heirloomVal = (state.heirlooms ?? []).reduce((s, h) => s + h.currentValue, 0);
   const bizVal = state.business ? state.business.valuation : 0;
-  return Math.round(state.cash + propVal + vehVal + invVal + heirloomVal + bizVal);
+  const loanDebt = state.bankLoanBalance ?? 0;
+  return Math.round(state.cash + propVal + vehVal + craftVal + invVal + heirloomVal + bizVal - loanDebt);
 }
 
 export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeState {
+  const uniDefaults = createDefaultUniverseSlice(raw.isBornRoyal ?? false, raw.gender ?? 'male');
   return {
+    ...uniDefaults,
     ...raw,
     currentCountryId: raw.currentCountryId ?? 'vn',
     schoolClubId: raw.schoolClubId,
@@ -93,6 +99,23 @@ export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeSta
     willPlan: raw.willPlan ?? { type: 'equal_children' },
     addictions: raw.addictions ?? [],
     completedChallengeIds: raw.completedChallengeIds ?? [],
+    royalty: raw.royalty ?? uniDefaults.royalty,
+    politics: raw.politics ?? null,
+    proAthlete: raw.proAthlete ?? null,
+    specialCareer: raw.specialCareer ?? null,
+    spyAgency: raw.spyAgency ?? null,
+    cult: raw.cult ?? null,
+    zoo: raw.zoo ?? null,
+    museum: raw.museum ?? null,
+    luxuryCrafts: raw.luxuryCrafts ?? [],
+    hasPilotLicense: raw.hasPilotLicense ?? false,
+    hasBoatingLicense: raw.hasBoatingLicense ?? false,
+    gradDegrees: raw.gradDegrees ?? [],
+    skills: raw.skills ?? uniDefaults.skills,
+    diet: raw.diet ?? 'none',
+    hasPrenup: raw.hasPrenup ?? false,
+    bankLoanBalance: raw.bankLoanBalance ?? 0,
+    pendingLawsuit: raw.pendingLawsuit ?? null,
   };
 }
 

@@ -39,6 +39,38 @@ import {
 import { calculateNetWorth, checkJobEligibility } from '../engine/lifeEngine';
 import { soundFX } from '../engine/sound';
 import {
+  buyLuxuryCraft,
+  changeDietOrTherapy,
+  deepFamilyRomanceAction,
+  earnLuxuryLicense,
+  enrollGradSchool,
+  interactBlackMarketOrMuseum,
+  manageBankLoan,
+  manageCultCommune,
+  managePrivateZoo,
+  manageSpyAgency,
+  marryIntoRoyalty,
+  performAthleteAction,
+  performLandlordAction,
+  performPoliticalAction,
+  performRoyalAction,
+  performSpecialCareerAction,
+  practiceMasterySkill,
+  runForPoliticalOffice,
+  schoolInteractionAction,
+  signProAthleteCareer,
+  startSpecialStarCareer,
+} from '../engine/universeEngine';
+import {
+  DeepFamilyPanel,
+  EmpiresExpansionPanel,
+  GradAndSchoolPanel,
+  LuxuryCraftsSubPanel,
+  MindDietLawsuitPanel,
+  PoliticsRoyaltyPanel,
+  SpecialCareersPanel,
+} from './UniversePanels';
+import {
   CareerTrack,
   DegreeMajorId,
   InvestmentAssetId,
@@ -136,6 +168,7 @@ interface ActionDrawerProps {
   onPrisonJob: () => void;
   onPrisonRiot: () => void;
   onOpenPrisonEscape: () => void;
+  onMutateLife: (updater: (prev: LifeState) => LifeState) => void;
 }
 
 function roleLabel(role: RelationRole, gender: 'male' | 'female'): string {
@@ -160,9 +193,13 @@ function roleLabel(role: RelationRole, gender: 'male' | 'female'): string {
 export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
   const { tab, life, onClose } = props;
   const [expandedPersonId, setExpandedPersonId] = useState<string | null>(null);
-  const [careerSubTab, setCareerSubTab] = useState<'jobs' | 'business' | 'military'>('jobs');
+  const [careerSubTab, setCareerSubTab] = useState<
+    'jobs' | 'stars' | 'politics' | 'business' | 'military'
+  >('jobs');
   const [relSubTab, setRelSubTab] = useState<'people' | 'pets'>('people');
-  const [assetSubTab, setAssetSubTab] = useState<'realestate' | 'market' | 'vehicles' | 'legacy'>('realestate');
+  const [assetSubTab, setAssetSubTab] = useState<
+    'realestate' | 'empires' | 'market' | 'vehicles' | 'legacy'
+  >('realestate');
   const [actSubTab, setActSubTab] = useState<'life' | 'fame' | 'casino' | 'crime'>('life');
   const [companyInput, setCompanyInput] = useState<string>('');
 
@@ -199,7 +236,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
           {/* ======================== TAB 1: CAREER, BUSINESS & MILITARY ======================== */}
           {tab === 'career' && (
             <div className="drawer-sections">
-              <div className="segmented-three">
+              <div className="subtab-pill-strip">
                 <button
                   type="button"
                   className={careerSubTab === 'jobs' ? 'seg-active' : ''}
@@ -209,17 +246,31 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                 </button>
                 <button
                   type="button"
+                  className={careerSubTab === 'stars' ? 'seg-active' : ''}
+                  onClick={() => setCareerSubTab('stars')}
+                >
+                  🌟 Sao & Vũ trụ
+                </button>
+                <button
+                  type="button"
+                  className={careerSubTab === 'politics' ? 'seg-active' : ''}
+                  onClick={() => setCareerSubTab('politics')}
+                >
+                  👑 Hoàng gia & Chính trị
+                </button>
+                <button
+                  type="button"
                   className={careerSubTab === 'business' ? 'seg-active' : ''}
                   onClick={() => setCareerSubTab('business')}
                 >
-                  Kinh doanh CEO
+                  🏢 CEO Tập đoàn
                 </button>
                 <button
                   type="button"
                   className={careerSubTab === 'military' ? 'seg-active' : ''}
                   onClick={() => setCareerSubTab('military')}
                 >
-                  Quân ngũ
+                  🪖 Quân ngũ
                 </button>
               </div>
 
@@ -493,7 +544,40 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                       </div>
                     </div>
                   )}
+
+                  <GradAndSchoolPanel
+                    life={life}
+                    onSchoolInteraction={(act) =>
+                      props.onMutateLife((s) => schoolInteractionAction(s, act))
+                    }
+                    onEnrollGrad={(gid) => props.onMutateLife((s) => enrollGradSchool(s, gid))}
+                  />
                 </>
+              )}
+
+              {careerSubTab === 'stars' && (
+                <SpecialCareersPanel
+                  life={life}
+                  onPracticeSkill={(sk) => props.onMutateLife((s) => practiceMasterySkill(s, sk))}
+                  onSignAthlete={(sp) => props.onMutateLife((s) => signProAthleteCareer(s, sp))}
+                  onAthleteAction={(act) => props.onMutateLife((s) => performAthleteAction(s, act))}
+                  onStartStarCareer={(r) => props.onMutateLife((s) => startSpecialStarCareer(s, r))}
+                  onStarAction={(pl) => props.onMutateLife((s) => performSpecialCareerAction(s, pl))}
+                />
+              )}
+
+              {careerSubTab === 'politics' && (
+                <PoliticsRoyaltyPanel
+                  life={life}
+                  onMarryRoyal={() => props.onMutateLife((s) => marryIntoRoyalty(s))}
+                  onRoyalAction={(act) => props.onMutateLife((s) => performRoyalAction(s, act))}
+                  onRunPolitics={(tier, plat) =>
+                    props.onMutateLife((s) => runForPoliticalOffice(s, tier, plat))
+                  }
+                  onPoliticalAction={(act) =>
+                    props.onMutateLife((s) => performPoliticalAction(s, act))
+                  }
+                />
               )}
 
               {/* SUB-TAB: BUSINESS / CEO */}
@@ -1028,6 +1112,13 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                         })}
                     </div>
                   </div>
+
+                  <DeepFamilyPanel
+                    life={life}
+                    onFamilyAction={(act) =>
+                      props.onMutateLife((s) => deepFamilyRomanceAction(s, act))
+                    }
+                  />
                 </>
               ) : (
                 /* PETS SUB-TAB */
@@ -1135,36 +1226,56 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
           {/* ======================== TAB 3: ASSETS, HEIRLOOMS & WILLS ======================== */}
           {tab === 'assets' && (
             <div className="drawer-sections">
-              <div className="segmented-four">
+              <div className="subtab-pill-strip">
                 <button
                   type="button"
                   className={assetSubTab === 'realestate' ? 'seg-active' : ''}
                   onClick={() => setAssetSubTab('realestate')}
                 >
-                  Nhà đất
+                  🏠 Nhà đất
+                </button>
+                <button
+                  type="button"
+                  className={assetSubTab === 'empires' ? 'seg-active' : ''}
+                  onClick={() => setAssetSubTab('empires')}
+                >
+                  🦁 Sở thú & Ngầm
                 </button>
                 <button
                   type="button"
                   className={assetSubTab === 'market' ? 'seg-active' : ''}
                   onClick={() => setAssetSubTab('market')}
                 >
-                  Đầu tư
+                  📈 Đầu tư
                 </button>
                 <button
                   type="button"
                   className={assetSubTab === 'vehicles' ? 'seg-active' : ''}
                   onClick={() => setAssetSubTab('vehicles')}
                 >
-                  Xế hộp
+                  🛩️ Xe & Chuyên cơ
                 </button>
                 <button
                   type="button"
                   className={assetSubTab === 'legacy' ? 'seg-active' : ''}
                   onClick={() => setAssetSubTab('legacy')}
                 >
-                  Gia bảo
+                  🏺 Gia bảo
                 </button>
               </div>
+
+              {assetSubTab === 'empires' && (
+                <EmpiresExpansionPanel
+                  life={life}
+                  onBankLoan={(m) => props.onMutateLife((s) => manageBankLoan(s, m))}
+                  onSpyAction={(a) => props.onMutateLife((s) => manageSpyAgency(s, a))}
+                  onCultAction={(a) => props.onMutateLife((s) => manageCultCommune(s, a))}
+                  onZooAction={(a) => props.onMutateLife((s) => managePrivateZoo(s, a))}
+                  onBlackMarketOrMuseum={(a) =>
+                    props.onMutateLife((s) => interactBlackMarketOrMuseum(s, a))
+                  }
+                />
+              )}
 
               {assetSubTab === 'legacy' && (
                 <>
@@ -1330,36 +1441,76 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                         {life.properties.map((p) => {
                           const profit = p.currentValue - p.purchasePrice;
                           return (
-                            <div key={p.uid} className="owned-asset-card">
-                              <div>
-                                <div className="item-title">
-                                  {p.emoji} {p.name}
+                            <div key={p.uid} className="market-card">
+                              <div className="owned-asset-card" style={{ padding: 0, border: 'none', background: 'transparent' }}>
+                                <div>
+                                  <div className="item-title">
+                                    {p.emoji} {p.name}
+                                  </div>
+                                  <div className="muted-sm">
+                                    Định giá: <strong className="mono-num">{formatVND(p.currentValue)}</strong>{' '}
+                                    ({profit >= 0 ? `+${formatVND(profit)}` : formatVND(profit)}) • Mới {p.condition}%
+                                  </div>
+                                  <div className="muted-sm">
+                                    Tiền thuê: <span className="mono-num">+{formatVND(p.annualRent)}/năm</span>
+                                  </div>
                                 </div>
-                                <div className="muted-sm">
-                                  Định giá: <strong className="mono-num">{formatVND(p.currentValue)}</strong>{' '}
-                                  ({profit >= 0 ? `+${formatVND(profit)}` : formatVND(profit)})
-                                </div>
-                                <div className="muted-sm">
-                                  Tiền thuê: <span className="mono-num">+{formatVND(p.annualRent)}/năm</span>
+                                <div className="asset-btn-col">
+                                  <button
+                                    type="button"
+                                    className={`pill-tag ${p.isRentedOut ? 'tag-money' : ''}`}
+                                    onClick={() => props.onToggleRent(p.uid)}
+                                  >
+                                    {p.isRentedOut ? 'Đang cho thuê' : 'Bật cho thuê'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="small-outline-btn"
+                                    onClick={() => {
+                                      soundFX.playCash();
+                                      props.onSellProperty(p.uid);
+                                    }}
+                                  >
+                                    Bán chốt lời
+                                  </button>
                                 </div>
                               </div>
-                              <div className="asset-btn-col">
-                                <button
-                                  type="button"
-                                  className={`pill-tag ${p.isRentedOut ? 'tag-money' : ''}`}
-                                  onClick={() => props.onToggleRent(p.uid)}
-                                >
-                                  {p.isRentedOut ? 'Đang cho thuê' : 'Bật cho thuê'}
-                                </button>
+                              <div className="btn-row-three" style={{ marginTop: 8 }}>
                                 <button
                                   type="button"
                                   className="small-outline-btn"
                                   onClick={() => {
                                     soundFX.playCash();
-                                    props.onSellProperty(p.uid);
+                                    props.onMutateLife((s) =>
+                                      performLandlordAction(s, p.uid, 'renovate'),
+                                    );
                                   }}
                                 >
-                                  Bán chốt lời
+                                  🛠️ Cải tạo
+                                </button>
+                                <button
+                                  type="button"
+                                  className="small-outline-btn"
+                                  onClick={() => {
+                                    soundFX.playPop();
+                                    props.onMutateLife((s) =>
+                                      performLandlordAction(s, p.uid, 'hike_rent'),
+                                    );
+                                  }}
+                                >
+                                  📈 Tăng thuê
+                                </button>
+                                <button
+                                  type="button"
+                                  className="small-outline-btn"
+                                  onClick={() => {
+                                    soundFX.playPop();
+                                    props.onMutateLife((s) =>
+                                      performLandlordAction(s, p.uid, 'evict_refresh'),
+                                    );
+                                  }}
+                                >
+                                  🔑 Đổi khách
                                 </button>
                               </div>
                             </div>
@@ -1565,6 +1716,12 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                       ))}
                     </div>
                   </div>
+
+                  <LuxuryCraftsSubPanel
+                    life={life}
+                    onEarnLicense={(k) => props.onMutateLife((s) => earnLuxuryLicense(s, k))}
+                    onBuyCraft={(cid) => props.onMutateLife((s) => buyLuxuryCraft(s, cid))}
+                  />
                 </>
               )}
             </div>
@@ -1936,6 +2093,13 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                         </div>
                       </div>
 
+                      <MindDietLawsuitPanel
+                        life={life}
+                        onAction={(act) =>
+                          props.onMutateLife((s) => changeDietOrTherapy(s, act))
+                        }
+                      />
+
                       {/* INTERNATIONAL EMIGRATION */}
                       {life.age >= 18 && (
                         <div className="panel-box">
@@ -2249,6 +2413,27 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                                     <div className="muted-sm">Giải mã khóa 3 số — ẵm 120 đến 380 triệu!</div>
                                   </div>
                                   <span className="pill-tag tag-danger">Phi vụ lớn</span>
+                                </button>
+                              )}
+
+                              {life.age >= 18 && (
+                                <button
+                                  type="button"
+                                  className="catalog-item-btn"
+                                  onClick={() => {
+                                    soundFX.playDanger();
+                                    props.onMutateLife((s) =>
+                                      changeDietOrTherapy(s, 'hire_hitman'),
+                                    );
+                                  }}
+                                >
+                                  <div>
+                                    <div className="item-title text-danger">🗡️ Đặt Hợp đồng Sát thủ Web Ngầm</div>
+                                    <div className="muted-sm">
+                                      Thanh trừng đối thủ đoạt két mật tiền tỷ (38% đụng Cảnh sát chìm bóc lịch 12 năm!)
+                                    </div>
+                                  </div>
+                                  <span className="pill-tag tag-danger mono-num">120 tr ₫</span>
                                 </button>
                               )}
                             </div>

@@ -1,3 +1,5 @@
+import { UniverseExpansionSlice } from './universe';
+
 export type Gender = 'male' | 'female';
 
 export type TalentId = 'scholar' | 'athlete' | 'artist' | 'street' | 'tycoon';
@@ -143,6 +145,8 @@ export interface OwnedProperty {
   maintenanceCost: number;
   isRentedOut: boolean;
   condition: number; // 0-100
+  renovatedCount?: number;
+  tenantHappiness?: number;
 }
 
 export interface VehicleCatalogItem {
@@ -300,6 +304,7 @@ export interface NewLifeConfig {
   hometown: string;
   talent: TalentId;
   familyWealth: FamilyWealthId;
+  isBornRoyal?: boolean;
 }
 
 // ======================== BITLIFE V2 EXPANSION TYPES ========================
@@ -442,7 +447,7 @@ export interface ChallengeDef {
   steps: string[];
 }
 
-export interface LifeState {
+export interface LifeState extends UniverseExpansionSlice {
   id: string;
   generation: number;
   dynastyName: string;

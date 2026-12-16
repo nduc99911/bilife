@@ -440,6 +440,15 @@ export const NewLifeModal: React.FC<NewLifeModalProps> = ({ onStartLife, onCance
             </div>
           </div>
 
+          <label className="god-checkbox-row" style={{ marginTop: 12 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(config.isBornRoyal)}
+              onChange={(e) => setConfig({ ...config, isBornRoyal: e.target.checked })}
+            />
+            <span>👑 Đản sinh trong Hoàng Cung (Khởi đầu làm Hoàng Thái Tử / Hoàng Thái Nữ!)</span>
+          </label>
+
           <button
             type="button"
             className="primary-jade-cta"

@@ -1,5 +1,6 @@
 import { COUNTRIES_CATALOG, SCHOOL_CLUBS } from '../data/expansionData';
 import { LIFE_EVENTS } from '../data/eventsData';
+import { ROYAL_TIERS } from '../data/universeData';
 import {
   computeFullNetWorth,
   evaluateChallenges,
@@ -8,6 +9,7 @@ import {
   tickMilitaryAnnual,
   tickPetsAnnual,
 } from './expansionEngine';
+import { createDefaultUniverseSlice, tickUniverseAnnual } from './universeEngine';
 import {
   CAREER_TRACKS,
   extractSurname,
@@ -85,7 +87,8 @@ export function calculateNetWorth(state: LifeState): number {
 export function getLifeStatusSubtitle(state: LifeState): string {
   if (!state.alive) return 'Đã khuất núi';
   if (state.inPrison) return `Đang thụ án (${state.prisonYearsLeft} năm nữa)`;
-  if (state.age < 3) return 'Em bé bi bô';
+  if (state.royalty && state.age >= 18) return `👑 ${state.royalty.title}`;
+  if (state.age < 3) return state.royalty ? `👑 Hoàng nhi (${state.royalty.title})` : 'Em bé bi bô';
   if (state.education === 'preschool' && state.age < 6) return 'Mầm non Mẫu giáo';
   if (state.education === 'primary' && state.age < 11) return 'Học sinh Tiểu học';
   if (state.education === 'middle_school' && state.age < 15) return 'Học sinh THCS';
@@ -93,6 +96,9 @@ export function getLifeStatusSubtitle(state: LifeState): string {
   if (state.education === 'university_enrolled' && state.enrolledMajor) {
     return `Sinh viên ${UNIVERSITY_MAJORS[state.enrolledMajor].name} (Năm ${state.universityYearsCompleted + 1})`;
   }
+  if (state.politics) return `🏛️ ${state.politics.title}`;
+  if (state.proAthlete) return `${state.proAthlete.emoji} ${state.proAthlete.clubName}`;
+  if (state.specialCareer) return `${state.specialCareer.emoji} ${state.specialCareer.title}`;
   if (state.business) return `${state.business.emoji} CEO ${state.business.companyName}`;
   if (state.military) return `${state.military.emoji} ${state.military.rankTitle}`;
   if (state.mafia) return `🐉 ${state.mafia.rankTitle}`;
@@ -259,17 +265,21 @@ export function createNewLife(
   if (finalConfig.talent === 'athlete') health = clamp(health + 15);
   if (finalConfig.talent === 'artist') looks = clamp(looks + 14);
 
-  const starterCash =
-    finalConfig.familyWealth === 'rich'
+  const isRoyal = Boolean(config?.isBornRoyal);
+  const uniSlice = createDefaultUniverseSlice(isRoyal, finalConfig.gender);
+  const starterCash = isRoyal
+    ? 250_000_000
+    : finalConfig.familyWealth === 'rich'
       ? 5_000_000
       : finalConfig.familyWealth === 'middle'
         ? 1_000_000
         : 0;
 
   const talentInfo = TALENT_CATALOG[finalConfig.talent];
-  const birthText = `Chào đời tại ${finalConfig.hometown} trong một ${wealthMeta.name.toLowerCase()}. Cha là ${father.name} (${father.age} tuổi, ${father.occupation.toLowerCase()}), mẹ là ${mother.name} (${mother.age} tuổi, ${mother.occupation.toLowerCase()}). ${siblingSentence} Thiên phú bẩm sinh: ${talentInfo.emoji} ${talentInfo.name}.`;
+  const birthText = `${isRoyal ? '👑 Đản sinh trong Hoàng Cung Danh Giá! ' : ''}Chào đời tại ${finalConfig.hometown} trong một ${isRoyal ? 'vương triều hiển hách' : wealthMeta.name.toLowerCase()}. Cha là ${father.name} (${father.age} tuổi, ${father.occupation.toLowerCase()}), mẹ là ${mother.name} (${mother.age} tuổi, ${mother.occupation.toLowerCase()}). ${siblingSentence} Thiên phú bẩm sinh: ${talentInfo.emoji} ${talentInfo.name}.`;
 
   return {
+    ...uniSlice,
     id: makeId('life', rng),
     generation: 1,
     dynastyName: `Gia tộc họ ${surname}`,
@@ -287,7 +297,7 @@ export function createNewLife(
     smarts,
     looks,
     karma: 55,
-    fame: 0,
+    fame: isRoyal ? 80 : 0,
     stress: 0,
 
     cash: starterCash,
@@ -303,7 +313,7 @@ export function createNewLife(
     job: null,
     isRetired: false,
     pensionAnnual: 0,
-    highestTitle: 'Công dân tự do',
+    highestTitle: uniSlice.royalty ? uniSlice.royalty.title : 'Công dân tự do',
     yearsWorkedTotal: 0,
 
     business: null,
@@ -428,7 +438,21 @@ export function continueAsChild(
     }
   }
 
+  const inheritedRoyal = Boolean(parentState.royalty);
+  const childUniSlice = createDefaultUniverseSlice(inheritedRoyal, child.gender);
+  if (inheritedRoyal && parentState.royalty) {
+    const crownDef = ROYAL_TIERS[3];
+    childUniSlice.royalty = {
+      tierIndex: 3,
+      title: child.gender === 'male' ? crownDef.titleMale : crownDef.titleFemale,
+      respect: parentState.royalty.respect,
+      annualStipend: crownDef.annualStipend,
+      reignYears: 0,
+    };
+  }
+
   return {
+    ...childUniSlice,
     id: makeId('life', rng),
     generation: parentState.generation + 1,
     dynastyName: parentState.dynastyName,
@@ -867,11 +891,12 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     next.stress = clamp(next.stress - 6);
   }
 
-  // 3b. Military, Business, Pets, Heirlooms & Social Media passive ticks
+  // 3b. Military, Business, Pets, Heirlooms, Universe Packs & Social Media passive ticks
   next = tickMilitaryAnnual(next, rng);
   next = tickBusinessAnnual(next, rng);
   next = tickPetsAnnual(next, rng);
   next = tickHeirloomsAnnual(next);
+  next = tickUniverseAnnual(next, rng);
 
   if (next.mafia && !next.inPrison) {
     next.mafia = {
@@ -2036,7 +2061,9 @@ export function breakUpOrDivorce(state: LifeState, rng: RNG = Math.random): Life
 
   const isSpouse = partner.role === 'spouse';
   const settlement =
-    isSpouse && state.cash > 20_000_000 ? Math.round(state.cash * 0.35) : 0;
+    isSpouse && !state.hasPrenup && state.cash > 20_000_000
+      ? Math.round(state.cash * 0.35)
+      : 0;
 
   return {
     ...state,

@@ -2225,3 +2225,45 @@ button {
     font-size: 0.69rem;
   }
 }
+
+
+/* ======================== BITLIFE V3 UNIVERSE SWIPEABLE PILL TABS ======================== */
+
+.subtab-pill-strip {
+  position: sticky;
+  top: -12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bg-subtle);
+  padding: 5px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 4px 10px rgba(19, 32, 28, 0.06);
+}
+
+.subtab-pill-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.subtab-pill-strip button {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.subtab-pill-strip button.seg-active {
+  background: var(--jade);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(13, 138, 106, 0.25);
+}
