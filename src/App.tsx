@@ -513,7 +513,7 @@ export const App: React.FC = () => {
             {life.alive && life.age >= 6 && (
               <button
                 type="button"
-                className="mini-profile-pill mini-pill-gold"
+                className="mini-profile-pill mini-pill-crimson"
                 title="Mở ngay một Tình huống Nghề nghiệp / Thương trường"
                 onClick={() => {
                   soundFX.playSuccess();
@@ -526,7 +526,7 @@ export const App: React.FC = () => {
             )}
             <button
               type="button"
-              className="mini-profile-pill"
+              className="mini-profile-pill mini-pill-blue"
               onClick={() => {
                 soundFX.playPop();
                 setShowProfile(true);

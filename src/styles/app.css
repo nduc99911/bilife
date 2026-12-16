@@ -2916,3 +2916,591 @@ button {
     margin-top: -19px;
   }
 }
+
+
+/* ==========================================================================
+   BITLIFE v4.6 — AUTHENTIC CANDYWRITER 3D GLOSSY TACTILE BUTTON SYSTEM
+   ========================================================================== */
+
+/* 1. EVENT POPUP CARD & CENTERED 3D GLOSSY CERULEAN CAPSULE CHOICE BUTTONS */
+.modal-card .event-modal-title {
+  text-align: center;
+  font-size: 1.16rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  margin-bottom: 10px;
+}
+
+.modal-card .event-modal-prompt {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-light);
+  border-radius: 16px;
+  padding: 12px 14px;
+  text-align: center;
+  font-size: 0.91rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.52;
+  margin-bottom: 15px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.choice-stack {
+  gap: 11px;
+}
+
+.choice-btn,
+.bitlife-event-card .choice-btn {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  border: 2px solid #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 48%, #0284c7 100%);
+  color: #ffffff;
+  padding: 11px 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #0369a1,
+    0 7px 15px rgba(2, 132, 199, 0.25),
+    inset 0 2px 1px rgba(255, 255, 255, 0.48);
+  transition: transform 85ms ease, box-shadow 85ms ease, filter 110ms ease;
+}
+
+.choice-btn:hover:not(:disabled),
+.bitlife-event-card .choice-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #52c8fa 0%, #17b0f5 48%, #038fd6 100%);
+  border-color: #bae6fd;
+  filter: brightness(1.03);
+}
+
+.choice-btn:active:not(:disabled),
+.bitlife-event-card .choice-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #0369a1,
+    0 3px 6px rgba(2, 132, 199, 0.2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.choice-btn:disabled,
+.bitlife-event-card .choice-btn:disabled {
+  background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+  border-color: #cbd5e1;
+  box-shadow: 0 3px 0 #475569;
+  opacity: 0.68;
+}
+
+.choice-btn .choice-index {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  font-size: 0.73rem;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.choice-btn .choice-label-wrap {
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.choice-btn .choice-label {
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.34;
+  text-shadow: 0 1px 2px rgba(3, 55, 92, 0.45);
+}
+
+.choice-btn .choice-cost {
+  color: #fef08a;
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.choice-btn .choice-cost.cost-short {
+  color: #fecaca;
+}
+
+/* VIP Purple 3D Pill for Custom Free-Text Choice */
+.choice-btn.choice-btn-custom,
+.bitlife-event-card .choice-btn.choice-btn-custom {
+  border-style: solid;
+  border-color: #d8b4fe;
+  background: linear-gradient(180deg, #a855f7 0%, #9333ea 50%, #7e22ce 100%);
+  box-shadow:
+    0 4px 0 #581c87,
+    0 7px 15px rgba(126, 34, 206, 0.25),
+    inset 0 2px 1px rgba(255, 255, 255, 0.45);
+}
+
+.choice-btn.choice-btn-custom:hover:not(:disabled) {
+  background: linear-gradient(180deg, #b66bf9 0%, #9e42f0 50%, #8b2be0 100%);
+}
+
+.choice-btn.choice-btn-custom:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #581c87;
+}
+
+/* 2. TOP BAR & PROFILE STRIP 3D GLOSSY CAPSULE PILLS */
+.bl-top-pill {
+  height: 29px;
+  padding: 0 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.65) 0%, rgba(127, 29, 29, 0.85) 100%);
+  box-shadow:
+    0 2.5px 0 rgba(69, 10, 10, 0.65),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.bl-top-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.5px 0 rgba(69, 10, 10, 0.65);
+}
+
+.bl-pill-vip {
+  border: 1.5px solid #fef9c3;
+  background: linear-gradient(180deg, #ffe57f 0%, #fbbf24 55%, #f59e0b 100%);
+  color: #78350f;
+  box-shadow:
+    0 2.5px 0 #92400e,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+}
+
+.mini-profile-pill {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1.5px solid var(--border-strong);
+  box-shadow:
+    0 2.5px 0 rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.mini-profile-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.5px 0 rgba(15, 23, 42, 0.14);
+}
+
+.mini-pill-crimson {
+  border-color: #fda4af;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #9f1239,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.mini-pill-blue {
+  border-color: #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #0369a1,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.mini-pill-gold {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #ffe066 0%, #f59e0b 100%);
+  color: #78350f !important;
+  box-shadow:
+    0 2.5px 0 #b45309,
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* 3. BOTTOM NAVY DOCK CIRCULAR MEDALLION BUTTONS & CANDY-GLASS + TUỔI SPHERE */
+.bitlife-navy-dock {
+  padding: 7px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.bitlife-navy-dock .dock-tab {
+  gap: 4px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  transition: transform 80ms ease;
+}
+
+.bitlife-navy-dock .dock-tab:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.bitlife-navy-dock .dock-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #1d5d9b 0%, #0d3863 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 3px 0 #061c33,
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.35);
+}
+
+.bitlife-navy-dock .dock-tab.tab-active {
+  background: transparent;
+  color: #ffe066;
+}
+
+.bitlife-navy-dock .dock-tab.tab-active .dock-icon-wrap {
+  background: linear-gradient(180deg, #ffe066 0%, #f59e0b 100%);
+  border-color: #fef9c3;
+  color: #78350f;
+  box-shadow:
+    0 3px 0 #92400e,
+    0 0 12px rgba(255, 224, 102, 0.45),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65);
+}
+
+.bitlife-age-orb {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin-top: -24px;
+  border: 4px solid #ffffff;
+  background: radial-gradient(circle at 50% 30%, #6bf78d 0%, #2ecc71 52%, #15803d 100%);
+  box-shadow:
+    0 6px 0 #115e2e,
+    0 10px 22px rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(0, 80, 30, 0.35);
+  overflow: hidden;
+}
+
+/* Candy-glass glossy crescent highlight on top of the + TUỔI sphere */
+.bitlife-age-orb::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 15%;
+  width: 70%;
+  height: 36%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
+}
+
+/* 4. DRAWER ACTION ROWS, 3D PILL TAGS & ALL SOLID/OUTLINE/PERSON BUTTONS */
+.subtab-pill-strip {
+  background: linear-gradient(180deg, #104578 0%, #0a2d50 100%);
+  border-color: #1e5c99;
+  padding: 6px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(9, 41, 73, 0.2);
+}
+
+.subtab-pill-strip button {
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.84);
+  font-weight: 800;
+  padding: 7px 13px;
+}
+
+.subtab-pill-strip button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.subtab-pill-strip button.seg-active {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #14532d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.catalog-item-btn,
+.action-row-btn {
+  background: var(--bg-sheet);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: 0 3px 0 var(--border-light);
+  transition: transform 80ms ease, box-shadow 80ms ease, border-color 110ms ease;
+}
+
+.catalog-item-btn:hover:not(:disabled),
+.action-row-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: var(--bg-sheet);
+}
+
+.catalog-item-btn:active:not(:disabled),
+.action-row-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-light);
+}
+
+/* Glossy 3D BitLife Right-Side Action Pills */
+.pill-tag {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1px solid #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #0369a1,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+
+.pill-tag.tag-money {
+  border-color: #86efac;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #15803d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.pill-tag.tag-danger {
+  border-color: #fda4af;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #9f1239,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.pill-tag.tag-rose {
+  border-color: #f9a8d4;
+  background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #9d174d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.pill-tag.tag-done {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #92400e,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Primary CTA, Solid, Outline, Danger & Relationship Grid 3D Capsule Buttons */
+.primary-jade-cta {
+  height: 48px;
+  border-radius: 999px;
+  border: 2px solid #86efac;
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 48%, #16a34a 100%);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(20, 83, 45, 0.4);
+  box-shadow:
+    0 4px 0 #15803d,
+    0 8px 18px rgba(22, 163, 74, 0.28),
+    inset 0 2px 1px rgba(255, 255, 255, 0.5);
+  transition: transform 85ms ease, box-shadow 85ms ease;
+}
+
+.primary-jade-cta:hover:not(:disabled) {
+  background: linear-gradient(180deg, #5ee992 0%, #2dd369 48%, #19b353 100%);
+}
+
+.primary-jade-cta:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #15803d;
+}
+
+.primary-jade-cta:disabled {
+  background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+  border-color: #cbd5e1;
+  box-shadow: 0 3px 0 #475569;
+  cursor: not-allowed;
+}
+
+.small-solid-btn,
+.small-outline-btn,
+.small-danger-btn,
+.pill-outline-btn {
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.small-solid-btn {
+  border: 1.5px solid #86efac;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(20, 83, 45, 0.35);
+  box-shadow:
+    0 3px 0 #15803d,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+}
+
+.small-solid-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #15803d;
+}
+
+.small-outline-btn,
+.pill-outline-btn {
+  border: 1.5px solid #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(3, 55, 92, 0.35);
+  box-shadow:
+    0 3px 0 #0369a1,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+}
+
+.small-outline-btn:hover:not(:disabled),
+.pill-outline-btn:hover:not(:disabled) {
+  color: #ffffff;
+  border-color: #bae6fd;
+  filter: brightness(1.05);
+}
+
+.small-outline-btn:active:not(:disabled),
+.pill-outline-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0369a1;
+}
+
+.small-danger-btn {
+  border: 1.5px solid #fda4af;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(136, 19, 55, 0.35);
+  box-shadow:
+    0 3px 0 #9f1239,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+}
+
+.small-danger-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #9f1239;
+}
+
+/* Relationship / Peer / Pet / Island Sub-Action Pill Grids */
+.person-actions-grid {
+  gap: 8px;
+}
+
+.person-actions-grid button {
+  border-radius: 999px;
+  padding: 8px 10px;
+  border: 1.5px solid #7dd3fc;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-shadow: 0 1px 1px rgba(3, 55, 92, 0.32);
+  box-shadow:
+    0 2.5px 0 #0369a1,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.person-actions-grid button:hover {
+  border-color: #bae6fd;
+  background: linear-gradient(180deg, #52c8fa 0%, #038fd6 100%);
+  color: #ffffff;
+}
+
+.person-actions-grid button:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.5px 0 #0369a1;
+}
+
+.person-actions-grid button.danger-text {
+  border-color: #fda4af;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #9f1239,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.person-actions-grid button.danger-text:hover {
+  background: linear-gradient(180deg, #fda4af 0%, #f43f5e 100%);
+}
+
+/* Segmented controls (2, 3, 4) in BitLife Pill Style */
+.segmented-two,
+.segmented-three,
+.segmented-four {
+  border-radius: 999px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+}
+
+.segmented-two button,
+.segmented-three button,
+.segmented-four button {
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.segmented-two button.seg-active,
+.segmented-three button.seg-active,
+.segmented-four button.seg-active {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 0 #0369a1;
+}
+
+.icon-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.14);
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme='dark'] .icon-close-btn {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+
+/* Unify all top-level Drawer Sub-Tab Switchers (Quan hệ & Hoạt động) to Navy BitLife Capsule */
+.drawer-sections > .segmented-two,
+.drawer-sections > .segmented-four {
+  background: linear-gradient(180deg, #104578 0%, #0a2d50 100%);
+  border-color: #1e5c99;
+  padding: 5px;
+  box-shadow: 0 4px 12px rgba(9, 41, 73, 0.2);
+}
+
+.drawer-sections > .segmented-two button,
+.drawer-sections > .segmented-four button {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.drawer-sections > .segmented-two button.seg-active,
+.drawer-sections > .segmented-four button.seg-active {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow:
+    0 2.5px 0 #14532d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
