@@ -1848,12 +1848,12 @@ export function boostSocialMediaAction(
 
 export function joinMafiaSyndicate(state: LifeState, rng: RNG = Math.random): LifeState {
   if (state.age < 18 || state.inPrison || state.mafia) return state;
-  if (state.criminalRecord < 1 && state.talent !== 'street') {
+  if (state.criminalRecord < 1 && state.talent !== 'street' && state.karma > 48) {
     return {
       ...state,
       lastOutcomeToast: {
         title: 'Chưa có số má giang hồ',
-        text: 'Băng Hắc Long chỉ thu nạp người có thiên phú Đường phố hoặc từng thực hiện ít nhất 1 phi vụ!',
+        text: 'Băng Hắc Long chỉ thu nạp người có thiên phú Đường phố hoặc từng nhúng chàm thực hiện ít nhất 1 phi vụ (Karma <= 48)!',
         tone: 'bad',
       },
     };
