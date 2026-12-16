@@ -25,6 +25,7 @@ import {
 } from '../types/game';
 
 import { createDefaultUniverseSlice } from './universeEngine';
+import { createDefaultOmegaSlice } from './omegaEngine';
 
 function clamp(val: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, Math.round(val)));
@@ -72,15 +73,36 @@ export function computeFullNetWorth(state: LifeState): number {
     return s + (m ? h.units * m.unitPrice : 0);
   }, 0);
   const heirloomVal = (state.heirlooms ?? []).reduce((s, h) => s + h.currentValue, 0);
+  const hauntedVal = (state.hauntedProperties ?? []).reduce((s, p) => s + p.currentValue, 0);
+  const jewelryVal = (state.jewelry ?? []).reduce((s, j) => s + j.trueValue, 0);
+  const islandVal = (state.privateIslands ?? []).reduce((s, i) => s + i.currentValue, 0);
+  const casinoVal = state.ownedCasino
+    ? 12_000_000_000 + state.ownedCasino.tablesLevel * 1_500_000_000
+    : 0;
   const bizVal = state.business ? state.business.valuation : 0;
   const loanDebt = state.bankLoanBalance ?? 0;
-  return Math.round(state.cash + propVal + vehVal + craftVal + invVal + heirloomVal + bizVal - loanDebt);
+  return Math.round(
+    state.cash +
+      propVal +
+      vehVal +
+      craftVal +
+      invVal +
+      heirloomVal +
+      hauntedVal +
+      jewelryVal +
+      islandVal +
+      casinoVal +
+      bizVal -
+      loanDebt,
+  );
 }
 
 export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeState {
   const uniDefaults = createDefaultUniverseSlice(raw.isBornRoyal ?? false, raw.gender ?? 'male');
+  const omegaDefaults = createDefaultOmegaSlice();
   return {
     ...uniDefaults,
+    ...omegaDefaults,
     ...raw,
     currentCountryId: raw.currentCountryId ?? 'vn',
     schoolClubId: raw.schoolClubId,
@@ -116,6 +138,16 @@ export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeSta
     hasPrenup: raw.hasPrenup ?? false,
     bankLoanBalance: raw.bankLoanBalance ?? 0,
     pendingLawsuit: raw.pendingLawsuit ?? null,
+    vampire: raw.vampire ?? null,
+    hauntedProperties: raw.hauntedProperties ?? [],
+    ownedCasino: raw.ownedCasino ?? null,
+    racingGarage: raw.racingGarage ?? null,
+    jewelry: raw.jewelry ?? [],
+    privateIslands: raw.privateIslands ?? [],
+    peers: raw.peers ?? [],
+    undergroundLab: raw.undergroundLab ?? null,
+    tattoosCount: raw.tattoosCount ?? 0,
+    historySnapshots: raw.historySnapshots ?? [],
   };
 }
 

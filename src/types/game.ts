@@ -1,3 +1,4 @@
+import { OmegaExpansionSlice } from './omega';
 import { UniverseExpansionSlice } from './universe';
 
 export type Gender = 'male' | 'female';
@@ -45,7 +46,9 @@ export type RelationRole =
   | 'partner'
   | 'spouse'
   | 'child'
-  | 'friend';
+  | 'friend'
+  | 'best_friend'
+  | 'enemy';
 
 export interface Person {
   id: string;
@@ -447,7 +450,7 @@ export interface ChallengeDef {
   steps: string[];
 }
 
-export interface LifeState extends UniverseExpansionSlice {
+export interface LifeState extends UniverseExpansionSlice, OmegaExpansionSlice {
   id: string;
   generation: number;
   dynastyName: string;

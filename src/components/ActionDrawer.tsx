@@ -70,6 +70,15 @@ import {
   PoliticsRoyaltyPanel,
   SpecialCareersPanel,
 } from './UniversePanels';
+import { setPersonBondStatus } from '../engine/omegaEngine';
+import {
+  CasinoOwnerAndRacingPanel,
+  HauntedRealEstatePanel,
+  IslandsAndJewelryPanel,
+  PeersRosterPanel,
+  StreetHustlerAndLabPanel,
+  VampireAndSalonPanel,
+} from './OmegaPanels';
 import {
   CareerTrack,
   DegreeMajorId,
@@ -186,7 +195,11 @@ function roleLabel(role: RelationRole, gender: 'male' | 'female'): string {
     case 'child':
       return gender === 'male' ? 'Con trai' : 'Con gái';
     case 'friend':
-      return 'Bạn thân';
+      return 'Bạn bè';
+    case 'best_friend':
+      return '🌟 Bạn thân tri kỷ';
+    case 'enemy':
+      return '⚔️ Kẻ thù';
   }
 }
 
@@ -198,7 +211,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
   >('jobs');
   const [relSubTab, setRelSubTab] = useState<'people' | 'pets'>('people');
   const [assetSubTab, setAssetSubTab] = useState<
-    'realestate' | 'empires' | 'market' | 'vehicles' | 'legacy'
+    'realestate' | 'islands' | 'empires' | 'market' | 'vehicles' | 'legacy'
   >('realestate');
   const [actSubTab, setActSubTab] = useState<'life' | 'fame' | 'casino' | 'crime'>('life');
   const [companyInput, setCompanyInput] = useState<string>('');
@@ -552,6 +565,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                     }
                     onEnrollGrad={(gid) => props.onMutateLife((s) => enrollGradSchool(s, gid))}
                   />
+
+                  <PeersRosterPanel life={life} onMutateLife={props.onMutateLife} />
                 </>
               )}
 
@@ -1105,6 +1120,40 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                                   >
                                     ⚡ Cãi nhau
                                   </button>
+                                  {person.role !== 'father' &&
+                                    person.role !== 'mother' &&
+                                    person.role !== 'child' &&
+                                    person.role !== 'spouse' && (
+                                      <>
+                                        {person.role !== 'best_friend' && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              soundFX.playSuccess();
+                                              props.onMutateLife((s) =>
+                                                setPersonBondStatus(s, person.id, 'best_friend'),
+                                              );
+                                            }}
+                                          >
+                                            🌟 Kết Bạn Thân
+                                          </button>
+                                        )}
+                                        {person.role !== 'enemy' && (
+                                          <button
+                                            type="button"
+                                            className="danger-text"
+                                            onClick={() => {
+                                              soundFX.playDanger();
+                                              props.onMutateLife((s) =>
+                                                setPersonBondStatus(s, person.id, 'enemy'),
+                                              );
+                                            }}
+                                          >
+                                            ⚔️ Kết Thù
+                                          </button>
+                                        )}
+                                      </>
+                                    )}
                                 </div>
                               )}
                             </div>
@@ -1119,6 +1168,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                       props.onMutateLife((s) => deepFamilyRomanceAction(s, act))
                     }
                   />
+
+                  <PeersRosterPanel life={life} onMutateLife={props.onMutateLife} />
                 </>
               ) : (
                 /* PETS SUB-TAB */
@@ -1236,6 +1287,13 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                 </button>
                 <button
                   type="button"
+                  className={assetSubTab === 'islands' ? 'seg-active' : ''}
+                  onClick={() => setAssetSubTab('islands')}
+                >
+                  💎 Đảo & Kim hoàn
+                </button>
+                <button
+                  type="button"
                   className={assetSubTab === 'empires' ? 'seg-active' : ''}
                   onClick={() => setAssetSubTab('empires')}
                 >
@@ -1275,6 +1333,10 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                     props.onMutateLife((s) => interactBlackMarketOrMuseum(s, a))
                   }
                 />
+              )}
+
+              {life.age >= 18 && assetSubTab === 'islands' && (
+                <IslandsAndJewelryPanel life={life} onMutateLife={props.onMutateLife} />
               )}
 
               {assetSubTab === 'legacy' && (
@@ -1550,6 +1612,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                       ))}
                     </div>
                   </div>
+
+                  <HauntedRealEstatePanel life={life} onMutateLife={props.onMutateLife} />
                 </>
               )}
 
@@ -2142,6 +2206,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                           </div>
                         </div>
                       )}
+
+                      <VampireAndSalonPanel life={life} onMutateLife={props.onMutateLife} />
                     </>
                   )}
 
@@ -2351,6 +2417,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                               ))}
                             </div>
                           </div>
+
+                          <CasinoOwnerAndRacingPanel life={life} onMutateLife={props.onMutateLife} />
                         </>
                       )}
                     </>
@@ -2518,6 +2586,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                               )}
                             </div>
                           )}
+
+                          <StreetHustlerAndLabPanel life={life} onMutateLife={props.onMutateLife} />
                         </>
                       )}
                     </>

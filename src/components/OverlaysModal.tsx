@@ -62,6 +62,7 @@ interface EventChoiceModalProps {
   event: LifeEvent;
   cash: number;
   onChoose: (choiceId: string) => void;
+  onCustomChoice?: (customText: string) => void;
 }
 
 export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
@@ -69,11 +70,15 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
   event,
   cash,
   onChoose,
+  onCustomChoice,
 }) => {
   const stamp = categoryStampMeta(event.category);
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customText, setCustomText] = useState('');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.activeElement?.tagName === 'INPUT') return;
       const num = Number(e.key);
       if (num >= 1 && num <= event.choices.length) {
         const picked = event.choices[num - 1];
@@ -87,10 +92,17 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [cash, event.choices, onChoose]);
 
+  const handleSubmitCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customText.trim() || !onCustomChoice) return;
+    soundFX.playSuccess();
+    onCustomChoice(customText.trim());
+  };
+
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ev-title">
-      <div className="modal-card">
-        <div className={`modal-stamp ${stamp.cls}`}>
+      <div className="modal-card bitlife-event-card">
+        <div className={`modal-stamp bitlife-event-ribbon ${stamp.cls}`}>
           <span className="stamp-dot" />
           <span>
             {age} tuổi • {stamp.label}
@@ -131,6 +143,55 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
                 </button>
               );
             })}
+
+            {onCustomChoice && (
+              <div className="custom-choice-box">
+                {!showCustomInput ? (
+                  <button
+                    type="button"
+                    className="choice-btn choice-btn-custom"
+                    onClick={() => {
+                      soundFX.playPop();
+                      setShowCustomInput(true);
+                    }}
+                  >
+                    <span className="choice-index">✍️</span>
+                    <span className="choice-label-wrap">
+                      <span className="choice-label">Tự biên kịch hành động theo ý bạn...</span>
+                      <span className="choice-cost">Đặc quyền Omega v4.0 • Vượt giới hạn lựa chọn</span>
+                    </span>
+                  </button>
+                ) : (
+                  <form className="custom-choice-form" onSubmit={handleSubmitCustom}>
+                    <input
+                      type="text"
+                      className="text-input"
+                      placeholder="VD: Đàm phán chia đôi lợi nhuận, hoặc báo công an..."
+                      value={customText}
+                      onChange={(e) => setCustomText(e.target.value)}
+                      maxLength={120}
+                      autoFocus
+                    />
+                    <div className="btn-row-two" style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="small-outline-btn"
+                        onClick={() => setShowCustomInput(false)}
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        className="small-solid-btn"
+                        disabled={!customText.trim()}
+                      >
+                        ✍️ Thực hiện ngay
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -474,6 +535,7 @@ interface TombstoneModalProps {
   cemetery: TombstoneRecord[];
   onContinueChild: (childId: string) => void;
   onStartFresh: () => void;
+  onRewindFromDeath?: () => void;
 }
 
 export const TombstoneModal: React.FC<TombstoneModalProps> = ({
@@ -482,11 +544,13 @@ export const TombstoneModal: React.FC<TombstoneModalProps> = ({
   cemetery,
   onContinueChild,
   onStartFresh,
+  onRewindFromDeath,
 }) => {
   const ribbon = RIBBON_CATALOG[record.ribbonId];
   const survivingChildren: Person[] = life.relationships.filter(
     (r) => r.role === 'child' && r.alive,
   );
+  const canRewind = (life.historySnapshots?.length ?? 0) > 0 && Boolean(onRewindFromDeath);
   const [shareMsg, setShareMsg] = useState<string>('');
 
   const handleShareTomb = async () => {
@@ -501,31 +565,49 @@ export const TombstoneModal: React.FC<TombstoneModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-card modal-wide">
+    <div className="modal-backdrop graveyard-backdrop" role="dialog" aria-modal="true">
+      <div className="modal-card modal-wide graveyard-modal-card">
         <div className="modal-stamp stamp-stone">
           <Skull size={15} />
-          <span>Bia Mộ Tổng Kết • {life.dynastyName} (Đời thứ {life.generation})</span>
+          <span>Nghĩa Trang Vĩnh Hằng • {life.dynastyName} (Đời thứ {life.generation})</span>
         </div>
 
         <div className="modal-body">
-          <div className="tombstone-banner">
-            <div className="ribbon-pill" style={{ backgroundColor: ribbon.color }}>
-              <Award size={15} />
-              <span>
-                {ribbon.emoji} Danh hiệu: {ribbon.name}
-              </span>
+          <div className="tombstone-3d-stage">
+            <div className="tombstone-3d-stone">
+              <div
+                className="tombstone-diagonal-ribbon"
+                style={{ backgroundColor: ribbon.color }}
+              >
+                <span>
+                  {ribbon.emoji} {ribbon.name}
+                </span>
+              </div>
+              <div className="tomb-rip-engraving">R.I.P.</div>
+              <h2 className="tomb-name">{record.fullName}</h2>
+              <p className="tomb-lifespan">
+                Hưởng thọ <strong className="mono-num">{record.ageAtDeath}</strong> tuổi •{' '}
+                {record.hometown}
+              </p>
+              <div className="tomb-divider" />
+              <p className="tomb-cause">"{record.causeOfDeath}"</p>
+              <p className="tomb-epitaph">{ribbon.description}</p>
             </div>
-            <h2 className="tomb-name">{record.fullName}</h2>
-            <p className="tomb-lifespan">
-              Hưởng thọ <strong className="mono-num">{record.ageAtDeath}</strong> tuổi • Quê quán:{' '}
-              {record.hometown}
-            </p>
-            <p className="tomb-cause">"{record.causeOfDeath}"</p>
-            <p className="muted-sm" style={{ marginTop: 4 }}>
-              {ribbon.description}
-            </p>
+            <div className="tombstone-plinth" />
           </div>
+
+          {canRewind && (
+            <button
+              type="button"
+              className="time-resurrect-btn"
+              onClick={() => {
+                soundFX.playSuccess();
+                onRewindFromDeath?.();
+              }}
+            >
+              ⏳ Dùng Cỗ Máy Thời Gian Hồi Sinh (-1 Năm Trước Khi Mất)
+            </button>
+          )}
 
           <div className="tomb-stats-grid">
             <div className="tomb-stat-box">

@@ -11,6 +11,11 @@ import {
 } from './expansionEngine';
 import { createDefaultUniverseSlice, tickUniverseAnnual } from './universeEngine';
 import {
+  createDefaultOmegaSlice,
+  pushTimeMachineSnapshot,
+  tickOmegaAnnual,
+} from './omegaEngine';
+import {
   CAREER_TRACKS,
   extractSurname,
   FAMILY_WEALTH_CATALOG,
@@ -87,22 +92,25 @@ export function calculateNetWorth(state: LifeState): number {
 export function getLifeStatusSubtitle(state: LifeState): string {
   if (!state.alive) return 'Đã khuất núi';
   if (state.inPrison) return `Đang thụ án (${state.prisonYearsLeft} năm nữa)`;
-  if (state.royalty && state.age >= 18) return `👑 ${state.royalty.title}`;
+  const vampTag = state.vampire?.isVampire ? `🦇 ${state.vampire.vampireRank} • ` : '';
+  if (state.royalty && state.age >= 18) return `${vampTag}👑 ${state.royalty.title}`;
   if (state.age < 3) return state.royalty ? `👑 Hoàng nhi (${state.royalty.title})` : 'Em bé bi bô';
   if (state.education === 'preschool' && state.age < 6) return 'Mầm non Mẫu giáo';
   if (state.education === 'primary' && state.age < 11) return 'Học sinh Tiểu học';
   if (state.education === 'middle_school' && state.age < 15) return 'Học sinh THCS';
   if (state.education === 'high_school' && state.age < 18) return 'Học sinh THPT';
   if (state.education === 'university_enrolled' && state.enrolledMajor) {
-    return `Sinh viên ${UNIVERSITY_MAJORS[state.enrolledMajor].name} (Năm ${state.universityYearsCompleted + 1})`;
+    return `${vampTag}Sinh viên ${UNIVERSITY_MAJORS[state.enrolledMajor].name} (Năm ${state.universityYearsCompleted + 1})`;
   }
-  if (state.politics) return `🏛️ ${state.politics.title}`;
-  if (state.proAthlete) return `${state.proAthlete.emoji} ${state.proAthlete.clubName}`;
-  if (state.specialCareer) return `${state.specialCareer.emoji} ${state.specialCareer.title}`;
-  if (state.business) return `${state.business.emoji} CEO ${state.business.companyName}`;
-  if (state.military) return `${state.military.emoji} ${state.military.rankTitle}`;
-  if (state.mafia) return `🐉 ${state.mafia.rankTitle}`;
-  if (state.job) return state.job.title;
+  if (state.politics) return `${vampTag}🏛️ ${state.politics.title}`;
+  if (state.proAthlete) return `${vampTag}${state.proAthlete.emoji} ${state.proAthlete.clubName}`;
+  if (state.specialCareer) return `${vampTag}${state.specialCareer.emoji} ${state.specialCareer.title}`;
+  if (state.business) return `${vampTag}${state.business.emoji} CEO ${state.business.companyName}`;
+  if (state.military) return `${vampTag}${state.military.emoji} ${state.military.rankTitle}`;
+  if (state.mafia) return `${vampTag}🐉 ${state.mafia.rankTitle}`;
+  if (state.ownedCasino) return `${vampTag}🎰 Ông trùm ${state.ownedCasino.casinoName}`;
+  if (state.job) return `${vampTag}${state.job.title}`;
+  if (state.vampire?.isVampire) return `🦇 ${state.vampire.vampireRank}`;
   if (state.isRetired) return state.isVeteran ? '🎖️ Cựu chiến binh Hưu trí' : 'Hưu trí an nhàn';
   if (state.degrees.length > 0) {
     return `Cử nhân ${UNIVERSITY_MAJORS[state.degrees[0]].name} • Tự do`;
@@ -280,6 +288,7 @@ export function createNewLife(
 
   return {
     ...uniSlice,
+    ...createDefaultOmegaSlice(),
     id: makeId('life', rng),
     generation: 1,
     dynastyName: `Gia tộc họ ${surname}`,
@@ -453,6 +462,7 @@ export function continueAsChild(
 
   return {
     ...childUniSlice,
+    ...createDefaultOmegaSlice(),
     id: makeId('life', rng),
     generation: parentState.generation + 1,
     dynastyName: parentState.dynastyName,
@@ -610,9 +620,12 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     return prevState;
   }
 
+  const updatedSnapshots = pushTimeMachineSnapshot(prevState);
+
   let next: LifeState = {
     ...prevState,
     age: prevState.age + 1,
+    historySnapshots: updatedSnapshots,
     actionsTakenThisYear: [],
     escapeAttemptedThisYear: false,
     atticSearchedThisYear: false,
@@ -897,6 +910,7 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
   next = tickPetsAnnual(next, rng);
   next = tickHeirloomsAnnual(next);
   next = tickUniverseAnnual(next, rng);
+  next = tickOmegaAnnual(next, rng);
 
   if (next.mafia && !next.inPrison) {
     next.mafia = {
@@ -1154,19 +1168,21 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     next.health = clamp(next.health - il.annualHealthDrain);
   }
 
-  if (age >= 55) {
+  if (age >= 55 && !next.vampire?.isVampire) {
     const agingDrain = age >= 85 ? randInt(3, 7, rng) : age >= 70 ? randInt(2, 4, rng) : randInt(0, 2, rng);
     next.health = clamp(next.health - agingDrain);
   }
 
-  // Mortality Check
+  // Mortality Check (Vampires are immortal against old age and only perish when health <= 0!)
   let diedReason: string | null = null;
   if (next.health <= 0) {
     diedReason =
-      next.illnesses.length > 0
-        ? `Qua đời do biến chứng nặng của bệnh ${next.illnesses[0].name}`
-        : 'Qua đời do suy kiệt sức khỏe trầm trọng';
-  } else if (age >= 74) {
+      next.vampire?.isVampire && next.vampire.bloodThirst >= 85
+        ? 'Hóa thành tro bụi do cơn khát máu Huyết Tộc cạn kiệt sinh lực'
+        : next.illnesses.length > 0
+          ? `Qua đời do biến chứng nặng của bệnh ${next.illnesses[0].name}`
+          : 'Qua đời do suy kiệt sức khỏe trầm trọng';
+  } else if (age >= 74 && !next.vampire?.isVampire) {
     const ageFactor = (age - 72) * 0.018 + (100 - next.health) * 0.0025;
     if (age >= 108 || rng() < ageFactor) {
       diedReason = 'An nhiên nhắm mắt xuôi tay vì tuổi cao sức yếu giữa vòng tay gia đình';

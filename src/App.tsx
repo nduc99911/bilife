@@ -5,10 +5,14 @@ import {
   Compass,
   FileText,
   Heart,
+  History,
   Landmark,
+  Moon,
   Plus,
   RotateCcw,
+  Save,
   Sparkles,
+  Sun,
   Trophy,
   Volume2,
   VolumeX,
@@ -34,6 +38,11 @@ import {
   PoliceModal,
   TombstoneModal,
 } from './components/OverlaysModal';
+import { SaveSlotsModal, TimeMachineModal } from './components/TimeAndSlotsModal';
+import {
+  resolveCustomFreeTextChoice,
+  rewindTimeMachine,
+} from './engine/omegaEngine';
 import { COUNTRIES_CATALOG, LIFE_CHALLENGES, MARTIAL_ARTS_BELTS } from './data/expansionData';
 import {
   FAMILY_WEALTH_CATALOG,
@@ -122,6 +131,7 @@ import {
 
 const STORAGE_LIFE_KEY = 'bilife_active_life_v1';
 const STORAGE_CEMETERY_KEY = 'bilife_cemetery_v1';
+const STORAGE_THEME_KEY = 'bilife_theme';
 
 function loadSavedLife(): LifeState | null {
   try {
@@ -159,7 +169,25 @@ export const App: React.FC = () => {
   const [showGodMode, setShowGodMode] = useState<boolean>(false);
   const [showChallenges, setShowChallenges] = useState<boolean>(false);
   const [showProfile, setShowProfile] = useState<boolean>(false);
+  const [showTimeMachine, setShowTimeMachine] = useState<boolean>(false);
+  const [showSaveSlots, setShowSaveSlots] = useState<boolean>(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return window.localStorage.getItem(STORAGE_THEME_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // Ignore
+    }
+  }, [theme]);
 
   const diaryEndRef = useRef<HTMLDivElement | null>(null);
   const recordedDeathIdRef = useRef<string | null>(null);
@@ -215,6 +243,8 @@ export const App: React.FC = () => {
     showGodMode ||
     showChallenges ||
     showProfile ||
+    showTimeMachine ||
+    showSaveSlots ||
     !!interviewTrack ||
     !!life.activeEvent ||
     !!life.pendingPolice;
@@ -231,6 +261,8 @@ export const App: React.FC = () => {
         else if (showGodMode) setShowGodMode(false);
         else if (showChallenges) setShowChallenges(false);
         else if (showProfile) setShowProfile(false);
+        else if (showTimeMachine) setShowTimeMachine(false);
+        else if (showSaveSlots) setShowSaveSlots(false);
       } else if ((e.key === ' ' || e.code === 'Space') && !anyOverlayOpen && life.alive) {
         e.preventDefault();
         handleAgeUp();
@@ -248,6 +280,8 @@ export const App: React.FC = () => {
     showGodMode,
     showNewLifeCreator,
     showProfile,
+    showSaveSlots,
+    showTimeMachine,
   ]);
 
   const groupedLogs = useMemo(() => {
@@ -294,7 +328,7 @@ export const App: React.FC = () => {
   };
 
   const statColorClass = (v: number) =>
-    v >= 68 ? 'bar-good' : v >= 36 ? 'bar-warn' : 'bar-low';
+    v > 50 ? 'bar-good' : v >= 25 ? 'bar-warn' : 'bar-low';
 
   const careerNeedsAttention =
     life.alive &&
@@ -314,7 +348,120 @@ export const App: React.FC = () => {
     <div className="app-shell">
       {/* ======================== MAIN MOBILE-FIRST STAGE ======================== */}
       <main className="device-stage">
-        {/* TOP IDENTITY HEADER (2-TIER MOBILE-OPTIMIZED) */}
+        {/* ICONIC BITLIFE GLOSSY CRIMSON BRAND BANNER */}
+        <div className="bitlife-brand-bar">
+          <div className="bitlife-logo-group">
+            <span className="bitlife-wordmark">BILIFE</span>
+            <span className="bitlife-vn-pill">VN</span>
+          </div>
+
+          <div className="bitlife-top-pills">
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-vip"
+              title="Cỗ Máy Thời Gian (Tua ngược tuổi)"
+              onClick={() => {
+                soundFX.playPop();
+                setShowTimeMachine(true);
+              }}
+            >
+              <History size={13} />
+              <span>Tua{(life.historySnapshots?.length ?? 0) > 0 ? ` (${life.historySnapshots.length})` : ''}</span>
+            </button>
+
+            {life.alive && (
+              <button
+                type="button"
+                className="bl-top-pill bl-pill-vip"
+                title="Chế Độ Thần Thánh (God Mode)"
+                onClick={() => {
+                  soundFX.playPop();
+                  setShowGodMode(true);
+                }}
+              >
+                <Zap size={13} />
+                <span>GOD</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="bl-top-pill"
+              title="Lưu / Tải 5 Kiếp Người Song Song"
+              onClick={() => {
+                soundFX.playPop();
+                setShowSaveSlots(true);
+              }}
+            >
+              <Save size={13} />
+              <span>Lưu</span>
+            </button>
+
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-icon"
+              title={theme === 'dark' ? 'Chuyển Giao diện Sáng' : 'Chuyển Giao diện Đêm'}
+              aria-label="Đổi giao diện Sáng / Tối"
+              onClick={() => {
+                soundFX.playPop();
+                setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+              }}
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-icon"
+              title="Bảng Vàng Thử Thách"
+              aria-label="Bảng Vàng Thử Thách"
+              onClick={() => {
+                soundFX.playPop();
+                setShowChallenges(true);
+              }}
+            >
+              <Trophy size={14} />
+            </button>
+
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-icon"
+              title="Gia phả & Nghĩa trang"
+              aria-label="Gia phả & Nghĩa trang"
+              onClick={() => {
+                soundFX.playPop();
+                setShowCemetery(true);
+              }}
+            >
+              <Award size={14} />
+            </button>
+
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-icon"
+              title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+              aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+              onClick={() => setMuted(soundFX.toggleMute())}
+            >
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            </button>
+
+            <button
+              type="button"
+              className="bl-top-pill bl-pill-icon"
+              title="Đầu thai cuộc đời mới"
+              aria-label="Đầu thai cuộc đời mới"
+              onClick={() => {
+                soundFX.playPop();
+                setShowNewLifeCreator(true);
+              }}
+            >
+              <RotateCcw size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* CHARACTER PROFILE STRIP BELOW RED BANNER */}
         <header className="identity-header">
           <div className="header-top-row">
             <div className="identity-left">
@@ -335,17 +482,17 @@ export const App: React.FC = () => {
                   inPrison={life.inPrison}
                   fame={life.fame}
                   alive={life.alive}
-                  size={52}
+                  size={50}
                 />
               </button>
               <div className="identity-meta">
                 <div className="name-row">
+                  <span className="flag-inline">{currentCountry.flag}</span>
                   <h1 className="char-name">{life.fullName}</h1>
-                  <span className="age-chip mono-num">{life.age} tuổi</span>
+                  {life.vampire?.isVampire && <span className="vamp-mini-badge">🦇 Bất tử</span>}
                 </div>
                 <div className="char-subtitle">{subtitle}</div>
                 <div className="char-origin">
-                  {currentCountry.flag}{' '}
                   {life.currentCountryId === 'vn' ? life.hometown : currentCountry.name} • Đời{' '}
                   {life.generation}
                   {life.fame > 0 && ` • 🌟 ${life.fame}%`}
@@ -357,102 +504,34 @@ export const App: React.FC = () => {
               <div className={`cash-readout mono-num ${life.cash < 0 ? 'cash-debt' : ''}`}>
                 {formatVND(life.cash)}
               </div>
-              <div className="cash-caption">
-                TS ròng: <span className="mono-num">{formatVND(netWorth)}</span>
+              <div className="cash-caption">Số dư Ngân hàng</div>
+              <div className="profile-quick-actions">
+                <button
+                  type="button"
+                  className="mini-profile-pill"
+                  onClick={() => {
+                    soundFX.playPop();
+                    setShowProfile(true);
+                  }}
+                >
+                  <FileText size={11} />
+                  <span>Hồ sơ</span>
+                </button>
+                {!life.atticSearchedThisYear && !life.inPrison && life.alive && (
+                  <button
+                    type="button"
+                    className="mini-profile-pill mini-pill-gold"
+                    onClick={() => {
+                      soundFX.playSuccess();
+                      handleSearchAttic();
+                    }}
+                  >
+                    <Sparkles size={11} />
+                    <span>Gác xép</span>
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-
-          <div className="header-tools-bar">
-            <button
-              type="button"
-              className="tool-chip-btn"
-              onClick={() => {
-                soundFX.playPop();
-                setShowProfile(true);
-              }}
-            >
-              <FileText size={14} />
-              <span>Hồ sơ & Khoe</span>
-            </button>
-
-            {!life.atticSearchedThisYear && !life.inPrison && life.alive && (
-              <button
-                type="button"
-                className="tool-chip-btn tool-chip-gold"
-                onClick={() => {
-                  soundFX.playSuccess();
-                  handleSearchAttic();
-                }}
-              >
-                <Sparkles size={14} />
-                <span>Gác xép</span>
-              </button>
-            )}
-
-            {life.alive && (
-              <button
-                type="button"
-                className="tool-chip-btn tool-chip-gold"
-                title="Chế Độ Thần Thánh (God Mode)"
-                onClick={() => {
-                  soundFX.playPop();
-                  setShowGodMode(true);
-                }}
-              >
-                <Zap size={14} />
-                <span>God</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="tool-chip-btn"
-              title="Bảng Vàng Thử Thách"
-              onClick={() => {
-                soundFX.playPop();
-                setShowChallenges(true);
-              }}
-            >
-              <Trophy size={14} />
-              <span>Cúp</span>
-            </button>
-
-            <button
-              type="button"
-              className="tool-chip-btn"
-              title="Gia phả & Nghĩa trang"
-              onClick={() => {
-                soundFX.playPop();
-                setShowCemetery(true);
-              }}
-            >
-              <Award size={14} />
-              <span>Mộ</span>
-            </button>
-
-            <button
-              type="button"
-              className="tool-chip-btn tool-chip-icon-only"
-              title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-              aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-              onClick={() => setMuted(soundFX.toggleMute())}
-            >
-              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            </button>
-
-            <button
-              type="button"
-              className="tool-chip-btn tool-chip-icon-only"
-              title="Tạo cuộc đời mới"
-              aria-label="Tạo cuộc đời mới"
-              onClick={() => {
-                soundFX.playPop();
-                setShowNewLifeCreator(true);
-              }}
-            >
-              <RotateCcw size={14} />
-            </button>
           </div>
         </header>
 
@@ -466,7 +545,7 @@ export const App: React.FC = () => {
                 className={`age-chapter ${isCurrentAge ? 'chapter-latest' : ''}`}
               >
                 <div className="age-divider">
-                  <span className="age-marker mono-num">{ageNum} tuổi</span>
+                  <span className="age-marker mono-num">Tuổi: {ageNum} năm</span>
                   <span className="age-rule" />
                 </div>
                 <ul className="chapter-entries">
@@ -500,16 +579,22 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* VITAL STATS DECK */}
+        {/* BITLIFE ICONIC 4 HORIZONTAL ATTRIBUTE BARS */}
         <section className="vitals-deck" aria-label="Chỉ số bản thân">
           {(life.illnesses.length > 0 ||
             life.addictions.length > 0 ||
             life.stress >= 75 ||
-            life.inPrison) && (
+            life.inPrison ||
+            (life.vampire?.isVampire && life.vampire.bloodThirst >= 70)) && (
             <div className="warning-pills-row">
               {life.inPrison && (
                 <span className="status-pill pill-danger">
                   🔒 Bóc lịch ({life.prisonYearsLeft} năm)
+                </span>
+              )}
+              {life.vampire?.isVampire && life.vampire.bloodThirst >= 70 && (
+                <span className="status-pill pill-danger">
+                  🦇 Khát máu ({life.vampire.bloodThirst}%)
                 </span>
               )}
               {life.illnesses.map((ill) => (
@@ -530,63 +615,55 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          <div className="vitals-grid">
-            <div className="vital-row">
-              <div className="vital-label">
-                <span>😊 Hạnh phúc</span>
-                <strong className="mono-num">{life.happiness}%</strong>
-              </div>
-              <div className="vital-track">
+          <div className="bitlife-bars-stack">
+            <div className="bl-stat-row">
+              <span className="bl-stat-name">Hạnh phúc 😀</span>
+              <div className="bl-stat-track">
                 <div
-                  className={`vital-fill ${statColorClass(life.happiness)}`}
+                  className={`bl-stat-fill ${statColorClass(life.happiness)}`}
                   style={{ width: `${life.happiness}%` }}
                 />
               </div>
+              <strong className="bl-stat-pct mono-num">{life.happiness}%</strong>
             </div>
 
-            <div className="vital-row">
-              <div className="vital-label">
-                <span>❤️ Sức khỏe</span>
-                <strong className="mono-num">{life.health}%</strong>
-              </div>
-              <div className="vital-track">
+            <div className="bl-stat-row">
+              <span className="bl-stat-name">Sức khỏe ❤️</span>
+              <div className="bl-stat-track">
                 <div
-                  className={`vital-fill ${statColorClass(life.health)}`}
+                  className={`bl-stat-fill ${statColorClass(life.health)}`}
                   style={{ width: `${life.health}%` }}
                 />
               </div>
+              <strong className="bl-stat-pct mono-num">{life.health}%</strong>
             </div>
 
-            <div className="vital-row">
-              <div className="vital-label">
-                <span>🧠 Trí tuệ</span>
-                <strong className="mono-num">{life.smarts}%</strong>
-              </div>
-              <div className="vital-track">
+            <div className="bl-stat-row">
+              <span className="bl-stat-name">Trí tuệ 💡</span>
+              <div className="bl-stat-track">
                 <div
-                  className={`vital-fill ${statColorClass(life.smarts)}`}
+                  className={`bl-stat-fill ${statColorClass(life.smarts)}`}
                   style={{ width: `${life.smarts}%` }}
                 />
               </div>
+              <strong className="bl-stat-pct mono-num">{life.smarts}%</strong>
             </div>
 
-            <div className="vital-row">
-              <div className="vital-label">
-                <span>✨ Nhan sắc</span>
-                <strong className="mono-num">{life.looks}%</strong>
-              </div>
-              <div className="vital-track">
+            <div className="bl-stat-row">
+              <span className="bl-stat-name">Nhan sắc ⭐</span>
+              <div className="bl-stat-track">
                 <div
-                  className={`vital-fill ${statColorClass(life.looks)}`}
+                  className={`bl-stat-fill ${statColorClass(life.looks)}`}
                   style={{ width: `${life.looks}%` }}
                 />
               </div>
+              <strong className="bl-stat-pct mono-num">{life.looks}%</strong>
             </div>
           </div>
         </section>
 
-        {/* TACTILE BOTTOM DOCK WITH CENTRAL +1 TUỔI BUTTON */}
-        <nav className="bottom-dock" aria-label="Thanh điều khiển chính">
+        {/* BITLIFE DEEP NAVY DOCK WITH GIANT PROTRUDING CIRCULAR GREEN + TUỔI ORB */}
+        <nav className="bottom-dock bitlife-navy-dock" aria-label="Thanh điều khiển chính">
           <button
             type="button"
             className={`dock-tab ${activeTab === 'career' ? 'tab-active' : ''}`}
@@ -602,31 +679,6 @@ export const App: React.FC = () => {
 
           <button
             type="button"
-            className={`dock-tab ${activeTab === 'relations' ? 'tab-active' : ''}`}
-            onClick={() => toggleTab('relations')}
-            disabled={!life.alive}
-          >
-            <div className="dock-icon-wrap">
-              <Heart size={20} />
-            </div>
-            <span>Quan hệ</span>
-          </button>
-
-          <div className="age-btn-slot">
-            <button
-              type="button"
-              className="age-up-btn"
-              onClick={handleAgeUp}
-              disabled={!life.alive || !!life.activeEvent || !!life.pendingPolice}
-              aria-label="Tăng thêm 1 tuổi"
-            >
-              <Plus size={24} strokeWidth={3} />
-              <span>1 Tuổi</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
             className={`dock-tab ${activeTab === 'assets' ? 'tab-active' : ''}`}
             onClick={() => toggleTab('assets')}
             disabled={!life.alive}
@@ -638,6 +690,31 @@ export const App: React.FC = () => {
               )}
             </div>
             <span>Tài sản</span>
+          </button>
+
+          <div className="age-orb-slot">
+            <button
+              type="button"
+              className="bitlife-age-orb"
+              onClick={handleAgeUp}
+              disabled={!life.alive || !!life.activeEvent || !!life.pendingPolice}
+              aria-label="Tăng thêm 1 tuổi"
+            >
+              <Plus size={28} strokeWidth={3.4} />
+              <span className="orb-label">Tuổi</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`dock-tab ${activeTab === 'relations' ? 'tab-active' : ''}`}
+            onClick={() => toggleTab('relations')}
+            disabled={!life.alive}
+          >
+            <div className="dock-icon-wrap">
+              <Heart size={20} />
+            </div>
+            <span>Quan hệ</span>
           </button>
 
           <button
@@ -748,10 +825,10 @@ export const App: React.FC = () => {
       {/* ======================== DESKTOP DYNASTY LEDGER SIDEBAR ======================== */}
       <aside className="desktop-ledger" aria-label="Hồ sơ gia tộc">
         <div className="ledger-brand">
-          <span className="brand-seal">B</span>
+          <span className="brand-seal bitlife-seal-red">B</span>
           <div>
-            <h2>BiLife Complete v2.0</h2>
-            <p className="muted-sm">Sổ Hộ Khẩu & Đế Chế Kiếp Người</p>
+            <h2>BiLife Omega v4.0</h2>
+            <p className="muted-sm">Mô Phỏng Trọn Vẹn Kiếp Người Việt Nam</p>
           </div>
         </div>
 
@@ -854,6 +931,29 @@ export const App: React.FC = () => {
           event={life.activeEvent}
           cash={life.cash}
           onChoose={(cid) => setLife((s) => resolveEventChoice(s, cid))}
+          onCustomChoice={(txt) => setLife((s) => resolveCustomFreeTextChoice(s, txt))}
+        />
+      )}
+
+      {showTimeMachine && (
+        <TimeMachineModal
+          life={life}
+          onRewind={(yrs) => {
+            recordedDeathIdRef.current = null;
+            setLife((s) => rewindTimeMachine(s, yrs));
+          }}
+          onClose={() => setShowTimeMachine(false)}
+        />
+      )}
+
+      {showSaveSlots && (
+        <SaveSlotsModal
+          life={life}
+          onLoadLife={(loaded) => {
+            recordedDeathIdRef.current = null;
+            setLife(loaded);
+          }}
+          onClose={() => setShowSaveSlots(false)}
         />
       )}
 
@@ -981,10 +1081,15 @@ export const App: React.FC = () => {
           record={currentTombstone}
           cemetery={cemetery}
           onContinueChild={(childId) => {
+            recordedDeathIdRef.current = null;
             const nextGen = continueAsChild(life, childId);
             if (nextGen) setLife(nextGen);
           }}
           onStartFresh={() => setShowNewLifeCreator(true)}
+          onRewindFromDeath={() => {
+            recordedDeathIdRef.current = null;
+            setLife((s) => rewindTimeMachine(s, 1));
+          }}
         />
       )}
     </div>

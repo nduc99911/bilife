@@ -63,6 +63,19 @@ import {
   signProAthleteCareer,
   startSpecialStarCareer,
 } from './universeEngine';
+import {
+  buyOrUseJewelry,
+  generatePeersIfNeeded,
+  interactWithWorkplacePeer,
+  manageHauntedEstate,
+  manageOwnedCasino,
+  managePrivateIslands,
+  manageProRacing,
+  manageVampireMode,
+  performStreetOrLabOrSalon,
+  resolveCustomFreeTextChoice,
+  rewindTimeMachine,
+} from './omegaEngine';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -455,5 +468,143 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     expect(emp.diet).toBe('mediterranean');
     emp = changeDietOrTherapy(emp, 'file_lawsuit', () => 0.2);
     expect(emp.cash).toBeGreaterThan(cashBeforeDivorce);
+  });
+
+  it('supports v4 Omega Time Machine resurrection & Vampire immortality past age 110', () => {
+    const rng = () => 0.2;
+    let life = createNewLife({ fullName: 'Đặng Huyết Long', gender: 'male' }, rng);
+    life = { ...life, age: 25, cash: 500_000_000, health: 95 };
+
+    // Advance 3 years to build Time Machine snapshots
+    for (let i = 0; i < 3; i++) {
+      life = { ...life, activeEvent: null, pendingPolice: null };
+      life = advanceOneYear(life, rng);
+    }
+    expect(life.age).toBe(28);
+    expect(life.historySnapshots.length).toBe(3);
+
+    // Simulate sudden death and resurrect with Time Machine (-1 year)
+    const deadLife = { ...life, alive: false, causeOfDeath: 'Tai nạn bất ngờ' };
+    const resurrected = rewindTimeMachine(deadLife, 1, rng);
+    expect(resurrected.alive).toBe(true);
+    expect(resurrected.age).toBe(27);
+
+    // Awaken Vampire Mode and verify immortality past age 110 (where mortals always die at >=108)
+    let vamp = manageVampireMode(resurrected, 'awaken', rng);
+    expect(vamp.vampire?.isVampire).toBe(true);
+    vamp = manageVampireMode(vamp, 'turn_familiar', rng);
+    expect(vamp.vampire?.familiarsCount).toBe(2);
+
+    vamp = { ...vamp, age: 107, activeEvent: null, pendingPolice: null };
+    for (let i = 0; i < 5; i++) {
+      vamp = manageVampireMode(vamp, 'hunt', () => 0.5);
+      vamp = { ...vamp, activeEvent: null, pendingPolice: null };
+      vamp = advanceOneYear(vamp, rng);
+    }
+    expect(vamp.age).toBe(112);
+    expect(vamp.alive).toBe(true);
+    expect(vamp.vampire?.centuriesLived).toBe(1);
+  });
+
+  it('supports v4 Omega Haunted Flipping, Owned Casino, F1 Racing, Islands, Diamond Proposal, Peers & Free-Text Choice', () => {
+    const rng = () => 0.15;
+    let tycoon = createNewLife({ talent: 'tycoon' }, rng);
+    tycoon = {
+      ...tycoon,
+      age: 30,
+      cash: 200_000_000_000,
+      health: 95,
+      job: {
+        trackId: 'software_eng',
+        tierIndex: 2,
+        title: 'Tech Lead',
+        salary: 480_000_000,
+        yearsInTrack: 4,
+        yearsInTier: 2,
+        performance: 85,
+      },
+      relationships: [
+        ...tycoon.relationships,
+        {
+          id: 'partner_1',
+          name: 'Phạm Ngọc Hân',
+          gender: 'female',
+          role: 'partner',
+          age: 27,
+          alive: true,
+          relationship: 92,
+          looks: 94,
+          smarts: 88,
+          wealth: 75,
+          craziness: 20,
+          occupation: 'Người mẫu',
+          yearsKnown: 2,
+        },
+      ],
+    };
+
+    // 1. Haunted Villa buy + exorcise (+85% value flip)
+    tycoon = manageHauntedEstate(tycoon, 'buy', 'dalat_pine_villa', rng);
+    expect(tycoon.hauntedProperties).toHaveLength(1);
+    const hauntedUid = tycoon.hauntedProperties[0].uid;
+    const baseVal = tycoon.hauntedProperties[0].currentValue;
+    tycoon = manageHauntedEstate(tycoon, 'exorcise', hauntedUid, () => 0.1);
+    expect(tycoon.hauntedProperties[0].hauntLevel).toBe(0);
+    expect(tycoon.hauntedProperties[0].currentValue).toBeGreaterThan(baseVal * 1.7);
+
+    // 2. Owned Casino + VIP Whale Lounge
+    tycoon = manageOwnedCasino(tycoon, 'open', rng);
+    tycoon = manageOwnedCasino(tycoon, 'vip', rng);
+    expect(tycoon.ownedCasino?.vipLoungeOpen).toBe(true);
+
+    // 3. Pro F1 Racing Garage
+    tycoon = manageProRacing(tycoon, 'buy_car', rng);
+    tycoon = manageProRacing(tycoon, 'tune', rng);
+    tycoon = manageProRacing(tycoon, 'tune', rng);
+    tycoon = manageProRacing(tycoon, 'tune', rng); // Level 4
+    tycoon = manageProRacing(tycoon, 'f1_world_gp', () => 0.1);
+    expect(tycoon.racingGarage?.trophiesWon).toBe(1);
+
+    // 4. Real Diamond Ring Proposal -> promotes partner to spouse
+    tycoon = buyOrUseJewelry(tycoon, 'buy', 'diamond_1ct', rng);
+    expect(tycoon.jewelry).toHaveLength(1);
+    tycoon = buyOrUseJewelry(tycoon, 'propose_ring', tycoon.jewelry[0].uid, rng);
+    expect(tycoon.relationships.find((r) => r.id === 'partner_1')?.role).toBe('spouse');
+
+    // 5. Private Island + 6-Star Resort + Annual Tick
+    tycoon = managePrivateIslands(tycoon, 'buy', 'phuquoc_coral_isle', rng);
+    expect(tycoon.privateIslands).toHaveLength(1);
+    tycoon = managePrivateIslands(tycoon, 'build_resort', tycoon.privateIslands[0].uid, rng);
+    expect(tycoon.privateIslands[0].hasResortBuilt).toBe(true);
+
+    tycoon = { ...tycoon, activeEvent: null, pendingPolice: null };
+    tycoon = advanceOneYear(tycoon, () => 0.5);
+    expect(tycoon.ownedCasino?.lastYearProfit).toBeGreaterThan(0);
+
+    // 6. Workplace Peers + Salon Tattoo + Custom Free-Text Event Resolution
+    const peers = generatePeersIfNeeded(tycoon, rng);
+    expect(peers.length).toBeGreaterThanOrEqual(4);
+    tycoon = interactWithWorkplacePeer({ ...tycoon, peers }, peers[1].id, 'befriend', rng);
+    expect(tycoon.relationships.some((r) => r.role === 'best_friend')).toBe(true);
+
+    tycoon = performStreetOrLabOrSalon(tycoon, 'tattoo_spa', rng);
+    expect(tycoon.tattoosCount).toBe(1);
+
+    tycoon = {
+      ...tycoon,
+      activeEvent: {
+        id: 'test_ev',
+        title: 'Thương vụ bất ngờ',
+        prompt: 'Một đối tác đề nghị hợp tác mở chuỗi quán cà phê.',
+        category: 'money',
+        minAge: 18,
+        maxAge: 80,
+        choices: [{ id: 'c1', label: 'Đồng ý', outcomes: [{ weight: 1, text: 'OK' }] }],
+      },
+    };
+    const cashBeforeCustom = tycoon.cash;
+    tycoon = resolveCustomFreeTextChoice(tycoon, 'Đàm phán kinh doanh chia lợi nhuận lớn', rng);
+    expect(tycoon.activeEvent).toBeNull();
+    expect(tycoon.cash).toBeGreaterThan(cashBeforeCustom);
   });
 });
