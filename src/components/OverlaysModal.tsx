@@ -102,11 +102,28 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ev-title">
       <div className="modal-card bitlife-event-card">
-        <div className={`modal-stamp bitlife-event-ribbon ${stamp.cls}`}>
-          <span className="stamp-dot" />
-          <span>
-            {age} tuổi • {stamp.label}
+        <div
+          className={`modal-stamp bitlife-event-ribbon ${stamp.cls}`}
+          style={{ justifyContent: 'space-between' }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+            <span className="stamp-dot" />
+            <span>
+              {age} tuổi • {event.contextBadge ?? stamp.label}
+            </span>
           </span>
+          {event.queueStepLabel && (
+            <span
+              style={{
+                fontSize: '0.68rem',
+                padding: '2px 8px',
+                borderRadius: 999,
+                background: 'rgba(0,0,0,0.25)',
+              }}
+            >
+              {event.queueStepLabel}
+            </span>
+          )}
         </div>
 
         <div className="modal-body">

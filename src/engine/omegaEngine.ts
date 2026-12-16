@@ -48,6 +48,7 @@ export function createDefaultOmegaSlice(): OmegaExpansionSlice {
     undergroundLab: null,
     tattoosCount: 0,
     historySnapshots: [],
+    queuedEvents: [],
   };
 }
 
@@ -57,6 +58,7 @@ export function pushTimeMachineSnapshot(state: LifeState): string[] {
   const cleanCopy: LifeState = {
     ...state,
     historySnapshots: [],
+    queuedEvents: [],
     activeEvent: null,
     pendingPolice: null,
     lastOutcomeToast: null,
@@ -242,6 +244,11 @@ export function resolveCustomFreeTextChoice(
     text: outcomeMsg,
     tone,
   };
+  if (next.alive && !next.pendingPolice && (next.queuedEvents?.length ?? 0) > 0) {
+    const [nextEv, ...restQueue] = next.queuedEvents!;
+    next.activeEvent = nextEv;
+    next.queuedEvents = restQueue;
+  }
   return next;
 }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bilife-vn-v4-omega';
+const CACHE_NAME = 'bilife-vn-v4.5-storyteller';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

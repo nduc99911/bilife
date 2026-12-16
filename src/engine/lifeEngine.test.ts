@@ -76,6 +76,7 @@ import {
   resolveCustomFreeTextChoice,
   rewindTimeMachine,
 } from './omegaEngine';
+import { triggerCareerSituationNow } from './scenarioGenerator';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -592,6 +593,7 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
 
     tycoon = {
       ...tycoon,
+      queuedEvents: [],
       activeEvent: {
         id: 'test_ev',
         title: 'Thương vụ bất ngờ',
@@ -606,5 +608,68 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     tycoon = resolveCustomFreeTextChoice(tycoon, 'Đàm phán kinh doanh chia lợi nhuận lớn', rng);
     expect(tycoon.activeEvent).toBeNull();
     expect(tycoon.cash).toBeGreaterThan(cashBeforeCustom);
+  });
+
+  it('delivers 100% annual BitLife popups, 2-event adult chains, track-specific career promotions, and CEO dilemmas', () => {
+    const rng = createSeededRng(8888);
+    let dev = createNewLife({ fullName: 'Lê Hoàng Bách', gender: 'male', talent: 'scholar' }, rng);
+    dev = {
+      ...dev,
+      age: 23,
+      smarts: 92,
+      cash: 200_000_000,
+      degrees: ['cs'],
+    };
+    dev = completeJobInterview(dev, 'software_eng', true, rng);
+    expect(dev.job?.title).toBe('Lập trình viên Fresher');
+
+    // On-demand career situation pops an IT dilemma hydrated with real Boss/Coworker names and can promote mid-year!
+    dev = triggerCareerSituationNow(dev, () => 0.05);
+    expect(dev.activeEvent).not.toBeNull();
+    expect(dev.activeEvent?.contextBadge).toContain('Nghề IT');
+    expect(dev.activeEvent?.prompt).not.toContain('{BOSS}');
+    expect(dev.activeEvent?.prompt).not.toContain('{COWORKER}');
+
+    // Resolve hero_solo_promo choice on job_it_prod_crash to earn instant promotion!
+    dev = resolveEventChoice(dev, 'hero_solo_promo', () => 0.1);
+    expect(dev.job?.tierIndex).toBe(1);
+    expect(dev.job?.title).toBe('Kỹ sư Phần mềm Senior');
+
+    // Verify 100% annual popup frequency across 12 consecutive adult years + multi-event chaining!
+    let multiPopupYears = 0;
+    for (let y = 0; y < 12; y++) {
+      dev = advanceOneYear(dev, rng);
+      expect(dev.activeEvent).not.toBeNull();
+      if ((dev.queuedEvents?.length ?? 0) > 0) {
+        multiPopupYears += 1;
+        expect(dev.activeEvent?.queueStepLabel).toBe('Tình huống 1/2');
+        const c1 = dev.activeEvent!.choices[0];
+        dev = resolveEventChoice(dev, c1.id, rng);
+        expect(dev.activeEvent).not.toBeNull();
+        expect(dev.activeEvent?.queueStepLabel).toBe('Tình huống 2/2');
+      }
+      if (dev.activeEvent) {
+        const c2 =
+          dev.activeEvent.choices.find((c) => !c.costCash || dev.cash >= c.costCash) ??
+          dev.activeEvent.choices[0];
+        dev = resolveEventChoice(dev, c2.id, rng);
+      }
+      expect(dev.activeEvent).toBeNull();
+    }
+    expect(multiPopupYears).toBeGreaterThanOrEqual(4);
+
+    // Verify CEO Business dilemmas reference the exact player Company Name and boost valuation!
+    let ceo = startPlayerBusiness(
+      { ...dev, job: null, cash: 25_000_000_000 },
+      'pharma_cosmetics',
+      'Huỳnh Tập Đoàn Group',
+      rng,
+    );
+    const valBefore = ceo.business!.valuation;
+    ceo = triggerCareerSituationNow(ceo, () => 0.01);
+    expect(ceo.activeEvent?.contextBadge).toContain('CEO');
+    expect(ceo.activeEvent?.title).toContain('Huỳnh Tập Đoàn Group');
+    ceo = resolveEventChoice(ceo, ceo.activeEvent!.choices[0].id, rng);
+    expect(ceo.business!.valuation).toBeGreaterThan(valBefore);
   });
 });

@@ -43,6 +43,7 @@ import {
   resolveCustomFreeTextChoice,
   rewindTimeMachine,
 } from './engine/omegaEngine';
+import { triggerCareerSituationNow } from './engine/scenarioGenerator';
 import { COUNTRIES_CATALOG, LIFE_CHALLENGES, MARTIAL_ARTS_BELTS } from './data/expansionData';
 import {
   FAMILY_WEALTH_CATALOG,
@@ -505,33 +506,48 @@ export const App: React.FC = () => {
                 {formatVND(life.cash)}
               </div>
               <div className="cash-caption">Số dư Ngân hàng</div>
-              <div className="profile-quick-actions">
-                <button
-                  type="button"
-                  className="mini-profile-pill"
-                  onClick={() => {
-                    soundFX.playPop();
-                    setShowProfile(true);
-                  }}
-                >
-                  <FileText size={11} />
-                  <span>Hồ sơ</span>
-                </button>
-                {!life.atticSearchedThisYear && !life.inPrison && life.alive && (
-                  <button
-                    type="button"
-                    className="mini-profile-pill mini-pill-gold"
-                    onClick={() => {
-                      soundFX.playSuccess();
-                      handleSearchAttic();
-                    }}
-                  >
-                    <Sparkles size={11} />
-                    <span>Gác xép</span>
-                  </button>
-                )}
-              </div>
             </div>
+          </div>
+
+          <div className="profile-quick-actions">
+            {life.alive && life.age >= 6 && (
+              <button
+                type="button"
+                className="mini-profile-pill mini-pill-gold"
+                title="Mở ngay một Tình huống Nghề nghiệp / Thương trường"
+                onClick={() => {
+                  soundFX.playSuccess();
+                  setActiveTab(null);
+                  setLife((s) => triggerCareerSituationNow(s));
+                }}
+              >
+                <span>🎭 Tình huống Nghề</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="mini-profile-pill"
+              onClick={() => {
+                soundFX.playPop();
+                setShowProfile(true);
+              }}
+            >
+              <FileText size={11} />
+              <span>Hồ sơ & Khoe</span>
+            </button>
+            {!life.atticSearchedThisYear && !life.inPrison && life.alive && (
+              <button
+                type="button"
+                className="mini-profile-pill mini-pill-gold"
+                onClick={() => {
+                  soundFX.playSuccess();
+                  handleSearchAttic();
+                }}
+              >
+                <Sparkles size={11} />
+                <span>Lục Gác xép</span>
+              </button>
+            )}
           </div>
         </header>
 

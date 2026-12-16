@@ -83,4 +83,5 @@ export interface OmegaExpansionSlice {
   undergroundLab: UndergroundLabState | null;
   tattoosCount: number;
   historySnapshots: string[]; // Serialized compact snapshots of last 8 years for Time Machine!
+  queuedEvents?: import('./game').LifeEvent[];
 }

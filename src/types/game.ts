@@ -226,6 +226,13 @@ export interface EventChoiceOutcome {
     occupation?: string;
   };
   jobPerformanceDelta?: number;
+  promoteJob?: boolean;
+  fireJob?: boolean;
+  salaryRaisePct?: number;
+  businessValuationDeltaPct?: number;
+  targetPersonId?: string;
+  enrollMajorId?: DegreeMajorId;
+  grantStarterJobTrackId?: string;
   relationshipTarget?: 'parents' | 'partner' | 'all';
   relationshipDelta?: number;
 }
@@ -242,6 +249,8 @@ export interface LifeEvent {
   id: string;
   title: string;
   category: LogCategory;
+  contextBadge?: string;
+  queueStepLabel?: string;
   minAge: number;
   maxAge: number;
   prompt: string;

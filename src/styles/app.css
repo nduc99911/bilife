@@ -2513,11 +2513,16 @@ button {
 }
 
 .profile-quick-actions {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  margin-top: 4px;
+  justify-content: flex-start;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.profile-quick-actions::-webkit-scrollbar {
+  display: none;
 }
 
 .mini-profile-pill {

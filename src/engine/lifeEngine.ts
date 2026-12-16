@@ -15,6 +15,7 @@ import {
   pushTimeMachineSnapshot,
   tickOmegaAnnual,
 } from './omegaEngine';
+import { buildAnnualBitLifeEvents } from './scenarioGenerator';
 import {
   CAREER_TRACKS,
   extractSurname,
@@ -605,13 +606,12 @@ function selectAnnualEvent(state: LifeState, rng: RNG): LifeEvent | null {
   // Prefer unseen events; avoid repeating any recently seen event back-to-back
   const unseen = eligible.filter((e) => !state.seenEventIds.includes(e.id));
   if (unseen.length > 0) {
-    if (rng() > 0.88) return null;
     return unseen[randInt(0, unseen.length - 1, rng)];
   }
 
   const recentIds = state.seenEventIds.slice(-6);
   const cooledDown = eligible.filter((e) => !recentIds.includes(e.id));
-  if (cooledDown.length === 0 || rng() > 0.45) return null;
+  if (cooledDown.length === 0) return eligible[randInt(0, eligible.length - 1, rng)];
   return cooledDown[randInt(0, cooledDown.length - 1, rng)];
 }
 
@@ -626,6 +626,7 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     ...prevState,
     age: prevState.age + 1,
     historySnapshots: updatedSnapshots,
+    queuedEvents: [],
     actionsTakenThisYear: [],
     escapeAttemptedThisYear: false,
     atticSearchedThisYear: false,
@@ -1209,12 +1210,16 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     next.dateCandidates = generateDateCandidates(age, next.gender, rng);
   }
 
-  // 8. Pick Yearly Branching Event
-  const pickedEvent = selectAnnualEvent(next, rng);
+  // 8. Pick Yearly Branching Events (100% BitLife Interactive Storyteller + Chained Adult Situations!)
+  const staticEvent = selectAnnualEvent(next, rng);
+  const { primary: pickedEvent, queued } = buildAnnualBitLifeEvents(next, staticEvent, rng);
   if (pickedEvent) {
     next.activeEvent = pickedEvent;
-    if (!next.seenEventIds.includes(pickedEvent.id)) {
-      next.seenEventIds.push(pickedEvent.id);
+    next.queuedEvents = queued;
+    for (const evItem of [pickedEvent, ...queued]) {
+      if (!next.seenEventIds.includes(evItem.id)) {
+        next.seenEventIds.push(evItem.id);
+      }
     }
   } else if (
     next.logs.filter((l) => l.age === age).length === 0
@@ -1301,6 +1306,99 @@ export function resolveEventChoice(
     };
   }
 
+  if (outcome.salaryRaisePct && next.job) {
+    next.job = {
+      ...next.job,
+      salary: Math.max(48_000_000, Math.round(next.job.salary * (1 + outcome.salaryRaisePct / 100))),
+    };
+  }
+
+  if (outcome.promoteJob && next.job) {
+    const track = CAREER_TRACKS.find((t) => t.id === next.job!.trackId);
+    if (track && next.job.tierIndex < track.tiers.length - 1) {
+      const nextTierIdx = next.job.tierIndex + 1;
+      const nextTier = track.tiers[nextTierIdx];
+      const newSal = Math.max(nextTier.baseSalary, Math.round(next.job.salary * 1.22));
+      next.job = {
+        ...next.job,
+        tierIndex: nextTierIdx,
+        title: nextTier.title,
+        salary: newSal,
+        yearsInTier: 0,
+        performance: clamp(next.job.performance + 12),
+      };
+      next.highestTitle = nextTier.title;
+      next.logs = addLog(
+        next.logs,
+        next.age,
+        `🎖️ ĐẶC CÁCH THĂNG CHỨC lên "${nextTier.title}" (Lương mới: ${formatVND(newSal)}/năm)!`,
+        'career',
+        'Thăng chức nóng',
+        rng,
+      );
+    } else {
+      const bonusSal = Math.round(next.job.salary * 1.2);
+      next.job = { ...next.job, salary: bonusSal };
+    }
+  }
+
+  if (outcome.fireJob && next.job) {
+    const lostTitle = next.job.title;
+    next.job = null;
+    next.logs = addLog(
+      next.logs,
+      next.age,
+      `🚫 Bị buộc thôi việc khỏi vị trí "${lostTitle}" sau biến cố nghề nghiệp nghiêm trọng!`,
+      'career',
+      'Sa thải',
+      rng,
+    );
+  }
+
+  if (outcome.businessValuationDeltaPct && next.business) {
+    next.business = {
+      ...next.business,
+      valuation: Math.max(
+        150_000_000,
+        Math.round(next.business.valuation * (1 + outcome.businessValuationDeltaPct / 100)),
+      ),
+      productQuality: clamp(
+        next.business.productQuality + (outcome.businessValuationDeltaPct > 0 ? 5 : -8),
+      ),
+    };
+  }
+
+  if (outcome.targetPersonId && outcome.relationshipDelta) {
+    next.relationships = next.relationships.map((r) =>
+      r.id === outcome.targetPersonId
+        ? { ...r, relationship: clamp(r.relationship + (outcome.relationshipDelta ?? 0)) }
+        : r,
+    );
+  }
+
+  if (outcome.enrollMajorId && next.education === 'high_school') {
+    next.education = 'university_enrolled';
+    next.enrolledMajor = outcome.enrollMajorId;
+    next.universityYearsCompleted = 0;
+  }
+
+  if (outcome.grantStarterJobTrackId && !next.job && !next.inPrison) {
+    const track = CAREER_TRACKS.find((t) => t.id === outcome.grantStarterJobTrackId);
+    if (track) {
+      const tier0 = track.tiers[0];
+      next.job = {
+        trackId: track.id,
+        tierIndex: 0,
+        title: tier0.title,
+        salary: tier0.baseSalary,
+        yearsInTrack: 0,
+        yearsInTier: 0,
+        performance: 76,
+      };
+      next.highestTitle = tier0.title;
+    }
+  }
+
   if (outcome.relationshipTarget && outcome.relationshipDelta) {
     next.relationships = next.relationships.map((r) => {
       if (!r.alive) return r;
@@ -1356,18 +1454,37 @@ export function resolveEventChoice(
   const netHappiness = outcome.delta?.happiness ?? 0;
   const netCash = (outcome.delta?.cash ?? 0) - (choice.costCash ?? 0);
   const tone: 'good' | 'bad' | 'neutral' =
-    outcome.prisonYears || !next.alive || netHappiness < -3 || netCash < -5_000_000
+    outcome.prisonYears || outcome.fireJob || !next.alive || netHappiness < -3 || netCash < -5_000_000
       ? 'bad'
-      : netHappiness > 3 || netCash > 0 || (outcome.delta?.smarts ?? 0) > 2
+      : outcome.promoteJob ||
+          (outcome.businessValuationDeltaPct ?? 0) > 0 ||
+          netHappiness > 3 ||
+          netCash > 0 ||
+          (outcome.delta?.smarts ?? 0) > 2
         ? 'good'
         : 'neutral';
 
-  next.logs = addLog(next.logs, next.age, `${ev.title}: ${outcome.text}`, ev.category, undefined, rng);
+  next.logs = addLog(
+    next.logs,
+    next.age,
+    `${ev.title}: ${outcome.text}`,
+    ev.category,
+    ev.contextBadge,
+    rng,
+  );
   next.lastOutcomeToast = {
     title: ev.title,
     text: outcome.text,
     tone,
   };
+
+  if (next.alive && !next.pendingPolice && (next.queuedEvents?.length ?? 0) > 0) {
+    const [nextQueued, ...restQueue] = next.queuedEvents!;
+    next.activeEvent = nextQueued;
+    next.queuedEvents = restQueue;
+  } else {
+    next.queuedEvents = [];
+  }
 
   return next;
 }

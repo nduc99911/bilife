@@ -71,6 +71,7 @@ import {
   SpecialCareersPanel,
 } from './UniversePanels';
 import { setPersonBondStatus } from '../engine/omegaEngine';
+import { triggerCareerSituationNow } from '../engine/scenarioGenerator';
 import {
   CasinoOwnerAndRacingPanel,
   HauntedRealEstatePanel,
@@ -291,6 +292,32 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                 <div className="alert-banner alert-danger">
                   Bạn đang thụ án trong trại giam ({life.prisonYearsLeft} năm nữa) nên tạm thời bị đóng băng công việc ngoài xã hội.
                 </div>
+              )}
+
+              {!life.inPrison && life.age >= 6 && (
+                <button
+                  type="button"
+                  className="catalog-item-btn"
+                  style={{
+                    borderColor: '#dc2626',
+                    background: 'rgba(220, 38, 38, 0.08)',
+                  }}
+                  onClick={() => {
+                    soundFX.playSuccess();
+                    props.onMutateLife((s) => triggerCareerSituationNow(s));
+                    onClose();
+                  }}
+                >
+                  <div>
+                    <div className="item-title">
+                      🎭 Xử lý Tình huống Nghề nghiệp / Thương trường Nóng
+                    </div>
+                    <div className="muted-sm">
+                      Đối mặt quyết định thực tế của ngành đang làm để săn Thăng chức đặc cách, Thưởng nóng hoặc Định giá CEO!
+                    </div>
+                  </div>
+                  <span className="pill-tag tag-danger">Mở ngay</span>
+                </button>
               )}
 
               {careerSubTab === 'jobs' && (

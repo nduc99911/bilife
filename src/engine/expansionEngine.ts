@@ -148,6 +148,7 @@ export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeSta
     undergroundLab: raw.undergroundLab ?? null,
     tattoosCount: raw.tattoosCount ?? 0,
     historySnapshots: raw.historySnapshots ?? [],
+    queuedEvents: raw.queuedEvents ?? [],
   };
 }
 
