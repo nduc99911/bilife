@@ -1,0 +1,20 @@
+{
+  "name": "BiLife Việt Nam — Mô Phỏng Kiếp Người",
+  "short_name": "BiLife VN",
+  "description": "Game mô phỏng cuộc đời phong cách BitLife bản Việt: học đường, khởi nghiệp CEO, bất động sản, thú cưng, sòng bạc, giang hồ và truyền đời gia tộc.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAFBF9",
+  "theme_color": "#0D8A6A",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
