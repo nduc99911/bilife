@@ -1,4 +1,9 @@
 import { TRACK_CAREER_SCENARIOS } from '../data/careerScenariosData';
+import {
+  MEGABANK_CEO_BLUEPRINTS,
+  MEGABANK_WORLD_SCENARIOS,
+  NEW_TRACK_CAREER_SCENARIOS,
+} from '../data/megabankScenariosData';
 import { CAREER_TRACKS, formatVND, generateVietnameseName, UNIVERSITY_MAJORS } from '../data/worldData';
 import { DegreeMajorId, LifeEvent, LifeState, Person } from '../types/game';
 import { generatePeersIfNeeded } from './omegaEngine';
@@ -388,9 +393,12 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
     );
   }
 
-  // D. REGULAR 12 CAREER TRACKS (36 TAILORED OCCUPATIONAL DILEMMAS!)
+  // D. REGULAR 26 CAREER TRACKS (TAILORED OCCUPATIONAL DILEMMAS!)
   if (state.job) {
-    const trackPool = TRACK_CAREER_SCENARIOS[state.job.trackId] ?? [];
+    const trackPool =
+      TRACK_CAREER_SCENARIOS[state.job.trackId] ??
+      NEW_TRACK_CAREER_SCENARIOS[state.job.trackId] ??
+      [];
     for (const raw of trackPool) {
       list.push(hydratePlaceholders(raw, bossName, coworkerName, state.job.title, age));
     }
@@ -618,6 +626,41 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         ],
       },
     );
+
+    // Hydrate all 12+ additional Megabank CEO corporate blueprints dynamically!
+    for (const bp of MEGABANK_CEO_BLUEPRINTS) {
+      const replaceCompany = (txt: string) => txt.replace(/\{COMPANY\}/g, biz.companyName);
+      list.push({
+        id: `dyn_${bp.id}`,
+        title: replaceCompany(bp.title),
+        category: 'money',
+        contextBadge: '🏢 Quyết Định Chủ Tịch CEO',
+        minAge: age,
+        maxAge: age,
+        prompt: replaceCompany(bp.prompt),
+        choices: bp.choices.map((ch) => {
+          const cost = ch.costMult ? Math.max(10_000_000, Math.round(stakeAmt * ch.costMult)) : undefined;
+          const gain = ch.cashMult ? Math.max(25_000_000, Math.round(stakeAmt * ch.cashMult)) : 0;
+          return {
+            id: ch.id,
+            label: replaceCompany(ch.label),
+            costCash: cost,
+            outcomes: [
+              {
+                text: replaceCompany(ch.outcomeText),
+                delta: {
+                  cash: gain > 0 ? gain : undefined,
+                  happiness: ch.happiness ?? 10,
+                  karma: ch.karma,
+                  fame: ch.fame,
+                },
+                businessValuationDeltaPct: ch.valPct,
+              },
+            ],
+          };
+        }),
+      });
+    }
   }
 
   // F. ROYALTY, POLITICS, PRO ATHLETE, SHOWBIZ/ASTRONAUT, MILITARY, MAFIA, CASINO OWNER, VAMPIRE
@@ -1506,12 +1549,20 @@ export function buildPersonalAndWorldCandidates(state: LifeState, _rng: RNG): Li
         ],
       },
     );
+
+    // Inject age- & wealth-eligible Megabank World, Senior (55+), Billionaire VIP, and BitLife Legends!
+    for (const worldEv of MEGABANK_WORLD_SCENARIOS) {
+      if (age < worldEv.minAge || age > worldEv.maxAge) continue;
+      if (worldEv.requiresMinCash !== undefined && state.cash < worldEv.requiresMinCash) continue;
+      if (worldEv.uniquePerLife && state.seenEventIds.includes(worldEv.id)) continue;
+      list.push(worldEv);
+    }
   }
 
   return list;
 }
 
-// ======================== 3. MASTER BITLIFE ANNUAL EVENT PLANNER ========================
+// ======================== 3. MASTER BITLIFE ANNUAL EVENT PLANNER (ZERO PREMATURE REPEATS!) ========================
 
 export function buildAnnualBitLifeEvents(
   state: LifeState,
@@ -1519,15 +1570,17 @@ export function buildAnnualBitLifeEvents(
   rng: RNG,
 ): { primary: LifeEvent | null; queued: LifeEvent[] } {
   const occPool = buildOccupationalOrRoleCandidates(state, rng);
-  const personalPool = buildPersonalAndWorldCandidates(state, rng);
+  const rawPersonalPool = buildPersonalAndWorldCandidates(state, rng);
+  const personalPool =
+    staticFallback && !rawPersonalPool.some((p) => p.id === staticFallback.id)
+      ? [...rawPersonalPool, staticFallback]
+      : rawPersonalPool;
 
-  // Age 18 High School Graduation Crossroads takes top priority if present!
   const age18Milestone = occPool.find((e) => e.id === 'milestone_age18_crossroads');
   if (age18Milestone && !state.seenEventIds.includes(age18Milestone.id)) {
     return { primary: age18Milestone, queued: [] };
   }
 
-  // Childhood exact-age milestones (e.g. Age 1 Thôi nôi) take priority
   if (
     staticFallback &&
     staticFallback.uniquePerLife &&
@@ -1537,38 +1590,65 @@ export function buildAnnualBitLifeEvents(
     return { primary: staticFallback, queued: [] };
   }
 
-  const pickedOcc = pickFreshEvent(occPool, state.seenEventIds, rng);
-  const pickedPersonal = pickFreshEvent(
-    staticFallback ? [...personalPool, staticFallback] : personalPool,
-    state.seenEventIds,
-    rng,
-  );
+  // STRICT ANTI-REPEAT PRIORITY: Always prefer truly UNSEEN events across BOTH pools before recycling ANY seen event!
+  const unseenOcc = occPool.filter((c) => !state.seenEventIds.includes(c.id));
+  const unseenPersonal = personalPool.filter((c) => !state.seenEventIds.includes(c.id));
 
-  // For adults >= 19: BitLife multi-popup rhythm!
-  // Primary = Occupational / CEO / Role Situation (when available), Queued = Personal / Named-NPC / Life Situation (65% of years!)
   if (state.age >= 19) {
-    if (pickedOcc && pickedPersonal && pickedOcc.id !== pickedPersonal.id && rng() < 0.65) {
-      return {
-        primary: { ...pickedOcc, queueStepLabel: 'Tình huống 1/2' },
-        queued: [{ ...pickedPersonal, queueStepLabel: 'Tình huống 2/2' }],
-      };
-    }
-    if (pickedOcc) {
-      // Alternate occasionally if no 2-event chain so player gets rich variety every single year
-      if (pickedPersonal && rng() < 0.25) {
-        return { primary: pickedPersonal, queued: [] };
+    if (unseenOcc.length > 0 && unseenPersonal.length > 0) {
+      const p1 = unseenOcc[randInt(0, unseenOcc.length - 1, rng)];
+      const p2Pool = unseenPersonal.filter((e) => e.id !== p1.id);
+      if (p2Pool.length > 0 && rng() < 0.65) {
+        const p2 = p2Pool[randInt(0, p2Pool.length - 1, rng)];
+        return {
+          primary: { ...p1, queueStepLabel: 'Tình huống 1/2' },
+          queued: [{ ...p2, queueStepLabel: 'Tình huống 2/2' }],
+        };
       }
-      return { primary: pickedOcc, queued: [] };
+      const single =
+        rng() < 0.6
+          ? p1
+          : unseenPersonal[randInt(0, unseenPersonal.length - 1, rng)];
+      return { primary: single, queued: [] };
     }
-    return { primary: pickedPersonal ?? staticFallback, queued: [] };
+
+    if (unseenPersonal.length > 0) {
+      const p1 = unseenPersonal[randInt(0, unseenPersonal.length - 1, rng)];
+      const rem = unseenPersonal.filter((e) => e.id !== p1.id);
+      if (rem.length > 0 && rng() < 0.5) {
+        const p2 = rem[randInt(0, rem.length - 1, rng)];
+        return {
+          primary: { ...p1, queueStepLabel: 'Tình huống 1/2' },
+          queued: [{ ...p2, queueStepLabel: 'Tình huống 2/2' }],
+        };
+      }
+      return { primary: p1, queued: [] };
+    }
+
+    if (unseenOcc.length > 0) {
+      return { primary: unseenOcc[randInt(0, unseenOcc.length - 1, rng)], queued: [] };
+    }
+
+    const recent25 = state.seenEventIds.slice(-25);
+    const combinedAll = [...occPool, ...personalPool];
+    const deepCooled = combinedAll.filter((c) => !recent25.includes(c.id));
+    const pool = deepCooled.length > 0 ? deepCooled : combinedAll;
+    const picked = pool.length > 0 ? pool[randInt(0, pool.length - 1, rng)] : staticFallback;
+    return { primary: picked, queued: [] };
   }
 
-  // Ages 1-18: Single guaranteed sharp popup every single year (keeps childhood fast & unit-test compatible!)
   if (staticFallback && !state.seenEventIds.includes(staticFallback.id)) {
     return { primary: staticFallback, queued: [] };
   }
+  const childUnseen = [...unseenOcc, ...unseenPersonal];
+  if (childUnseen.length > 0) {
+    return { primary: childUnseen[randInt(0, childUnseen.length - 1, rng)], queued: [] };
+  }
   return {
-    primary: pickedOcc ?? pickedPersonal ?? staticFallback,
+    primary:
+      pickFreshEvent(occPool, state.seenEventIds, rng) ??
+      pickFreshEvent(personalPool, state.seenEventIds, rng) ??
+      staticFallback,
     queued: [],
   };
 }

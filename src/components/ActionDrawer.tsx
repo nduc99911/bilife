@@ -81,6 +81,11 @@ import {
   VampireAndSalonPanel,
 } from './OmegaPanels';
 import {
+  CrimeVarietyPanel,
+  LifestyleVarietyPanel,
+  SocialRomanceVarietyPanel,
+} from './VarietyPanels';
+import {
   CareerTrack,
   DegreeMajorId,
   InvestmentAssetId,
@@ -1196,6 +1201,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                     }
                   />
 
+                  <SocialRomanceVarietyPanel life={life} onMutateLife={props.onMutateLife} />
+
                   <PeersRosterPanel life={life} onMutateLife={props.onMutateLife} />
                 </>
               ) : (
@@ -1946,6 +1953,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                   {/* SUB-TAB 1: LIFESTYLE, HEALTH, MARTIAL ARTS, LICENSE & EMIGRATION */}
                   {actSubTab === 'life' && (
                     <>
+                      <LifestyleVarietyPanel life={life} onMutateLife={props.onMutateLife} />
+
                       {life.illnesses.length > 0 && (
                         <div className="panel-box panel-danger">
                           <div className="panel-box-head">
@@ -2613,6 +2622,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
                               )}
                             </div>
                           )}
+
+                          <CrimeVarietyPanel life={life} onMutateLife={props.onMutateLife} />
 
                           <StreetHustlerAndLabPanel life={life} onMutateLife={props.onMutateLife} />
                         </>

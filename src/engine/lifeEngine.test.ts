@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatVND } from '../data/worldData';
+import { CAREER_TRACKS, formatVND } from '../data/worldData';
 import {
   adoptPet,
   applyGodModeEdit,
@@ -77,6 +77,13 @@ import {
   rewindTimeMachine,
 } from './omegaEngine';
 import { triggerCareerSituationNow } from './scenarioGenerator';
+import {
+  goOnWorldVacation,
+  performAdvancedCrime,
+  performPlasticOrWellness,
+  performSocialVarietyAction,
+  spinDestinyWheel,
+} from './varietyEngine';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -671,5 +678,45 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     expect(ceo.activeEvent?.title).toContain('Huỳnh Tập Đoàn Group');
     ceo = resolveEventChoice(ceo, ceo.activeEvent!.choices[0].id, rng);
     expect(ceo.business!.valuation).toBeGreaterThan(valBefore);
+  });
+
+  it('guarantees zero scenario repeats over 18 consecutive CEO years and supports 26 careers + v5 Variety systems', () => {
+    expect(CAREER_TRACKS.length).toBeGreaterThanOrEqual(26);
+    const rng = createSeededRng(2027);
+
+    // Test new career track (Commercial Pilot) occupational dilemma
+    let pilot = createNewLife({ fullName: 'Trần Thiên Vũ', gender: 'male' }, rng);
+    pilot = { ...pilot, age: 25, smarts: 88, health: 90, education: 'high_school', cash: 900_000_000 };
+    pilot = completeJobInterview(pilot, 'pilot_commercial', true, rng);
+    expect(pilot.job?.title).toBe('Học viên Cơ phó Tập sự');
+    pilot = triggerCareerSituationNow(pilot, () => 0.1);
+    expect(pilot.activeEvent?.contextBadge).toContain('Phi Công');
+    pilot = resolveEventChoice(pilot, pilot.activeEvent!.choices[0].id, rng);
+
+    // Test v5 Variety: Destiny Wheel, World Vacation, Plastic Surgery, Blind Date & Advanced Crime
+    pilot = spinDestinyWheel(pilot, () => 0.01); // Roll 1 -> 100% all stats!
+    expect(pilot.happiness).toBe(100);
+    expect(pilot.smarts).toBe(100);
+    pilot = goOnWorldVacation(pilot, 'tokyo_onsen', rng);
+    pilot = performPlasticOrWellness(pilot, 'veneers_smile', () => 0.9);
+    pilot = performSocialVarietyAction(pilot, 'blind_date', () => 0.1);
+    expect(pilot.relationships.some((r) => r.role === 'partner')).toBe(true);
+    pilot = performAdvancedCrime(pilot, 'hack_whale_wallet', () => 0.1);
+
+    // Test 18 consecutive years as a CEO: every primary event ID must be 100% unique (0 premature repeats!)
+    let tycoon = startPlayerBusiness(
+      { ...pilot, job: null, cash: 50_000_000_000, activeEvent: null, pendingPolice: null, queuedEvents: [] },
+      'retail_supermarket',
+      'Kaze Mart Group',
+      rng,
+    );
+    const primaryEventIds: string[] = [];
+    for (let yr = 0; yr < 18; yr++) {
+      tycoon = { ...tycoon, activeEvent: null, pendingPolice: null, queuedEvents: [], health: 95 };
+      tycoon = advanceOneYear(tycoon, rng);
+      expect(tycoon.activeEvent).not.toBeNull();
+      primaryEventIds.push(tycoon.activeEvent!.id);
+    }
+    expect(new Set(primaryEventIds).size).toBe(18);
   });
 });
