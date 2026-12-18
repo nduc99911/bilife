@@ -6,13 +6,15 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#DC2626" />
+    <meta name="theme-color" content="#C81924" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="BiLife VN" />
+    <meta name="format-detection" content="telephone=no" />
     <meta
       name="description"
-      content="Sống trọn một kiếp người Việt Nam từ lúc bốc mâm thôi nôi, thi Đại học, mở Tập đoàn CEO, buôn Bất động sản, nuôi thú cưng tới thế giới ngầm và truyền đời gia tộc!"
+      content="Sống trọn một kiếp người Việt Nam từ lúc bốc mâm thôi nôi, thi Đại học, mở Tập đoàn CEO 18 chức năng, 26 ngành nghề thực chiến, buôn Bất động sản, nuôi thú cưng tới thế giới ngầm và truyền đời gia tộc!"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="BiLife Việt Nam — Mô Phỏng Kiếp Người" />
@@ -24,23 +26,40 @@
     <title>BiLife Việt Nam — Mô Phỏng Kiếp Người</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
-      }
+      (function () {
+        var isNativeCap =
+          typeof window !== 'undefined' &&
+          window.Capacitor &&
+          typeof window.Capacitor.isNativePlatform === 'function' &&
+          window.Capacitor.isNativePlatform();
+
+        if (!('serviceWorker' in navigator)) return;
+
+        if (isNativeCap) {
+          // Trong ứng dụng Android APK (Capacitor), tài nguyên đã gói sẵn nội bộ -> gỡ bỏ SW cũ để tránh kẹt cache khi cập nhật APK
+          navigator.serviceWorker
+            .getRegistrations()
+            .then(function (regs) {
+              regs.forEach(function (reg) {
+                reg.unregister();
+              });
+            })
+            .catch(function () {});
+          return;
+        }
+
+        if (location.protocol.startsWith('http')) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').catch(function () {});
+          });
+        }
+      })();
     </script>
   </body>
 </html>

@@ -1,3 +1,5 @@
+import { triggerNativeHaptic } from '../native/androidBridge';
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -75,31 +77,37 @@ class SoundEngine {
   }
 
   public playPop(): void {
+    triggerNativeHaptic('tap');
     this.tone(520, 0.065, 'triangle', 0.07, 0);
   }
 
   public playAgeUp(): void {
+    triggerNativeHaptic('age');
     this.tone(440, 0.08, 'triangle', 0.08, 0);
     this.tone(587.33, 0.11, 'triangle', 0.09, 0.055);
   }
 
   public playCash(): void {
+    triggerNativeHaptic('success');
     this.tone(880, 0.07, 'sine', 0.07, 0);
     this.tone(1174.66, 0.14, 'sine', 0.08, 0.055);
   }
 
   public playSuccess(): void {
+    triggerNativeHaptic('success');
     this.tone(523.25, 0.08, 'triangle', 0.08, 0);
     this.tone(659.25, 0.08, 'triangle', 0.08, 0.065);
     this.tone(783.99, 0.16, 'triangle', 0.09, 0.13);
   }
 
   public playDanger(): void {
+    triggerNativeHaptic('danger');
     this.tone(220, 0.12, 'sawtooth', 0.06, 0);
     this.tone(174.61, 0.2, 'sawtooth', 0.06, 0.09);
   }
 
   public playDeath(): void {
+    triggerNativeHaptic('danger');
     this.tone(293.66, 0.22, 'sine', 0.08, 0);
     this.tone(246.94, 0.24, 'sine', 0.08, 0.18);
     this.tone(196.0, 0.42, 'sine', 0.09, 0.38);

@@ -121,6 +121,7 @@ import {
   workHarder,
 } from './engine/lifeEngine';
 import { soundFX } from './engine/sound';
+import { registerAndroidBackButton, syncNativeStatusBar } from './native/androidBridge';
 import {
   CareerTrack,
   HeirloomItem,
@@ -180,9 +181,12 @@ export const App: React.FC = () => {
     }
   });
   const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
+  const [exitBackHint, setExitBackHint] = useState<boolean>(false);
+  const exitHintTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    void syncNativeStatusBar(theme);
     try {
       window.localStorage.setItem(STORAGE_THEME_KEY, theme);
     } catch {
@@ -281,6 +285,103 @@ export const App: React.FC = () => {
     showGodMode,
     showNewLifeCreator,
     showProfile,
+    showSaveSlots,
+    showTimeMachine,
+  ]);
+
+  useEffect(() => {
+    const closeTopmostOverlay = (): boolean => {
+      if (activeTab) {
+        setActiveTab(null);
+        return true;
+      }
+      if (interviewTrack) {
+        setInterviewTrack(null);
+        return true;
+      }
+      if (showSafeCrack) {
+        setShowSafeCrack(false);
+        return true;
+      }
+      if (showBlackjack) {
+        setShowBlackjack(false);
+        return true;
+      }
+      if (showDriverTest) {
+        setShowDriverTest(false);
+        return true;
+      }
+      if (revealedHeirloom) {
+        setRevealedHeirloom(null);
+        return true;
+      }
+      if (showCemetery) {
+        setShowCemetery(false);
+        return true;
+      }
+      if (showNewLifeCreator) {
+        setShowNewLifeCreator(false);
+        return true;
+      }
+      if (showGodMode) {
+        setShowGodMode(false);
+        return true;
+      }
+      if (showChallenges) {
+        setShowChallenges(false);
+        return true;
+      }
+      if (showProfile) {
+        setShowProfile(false);
+        return true;
+      }
+      if (showTimeMachine) {
+        setShowTimeMachine(false);
+        return true;
+      }
+      if (showSaveSlots) {
+        setShowSaveSlots(false);
+        return true;
+      }
+      // Giữ nguyên khi đang kẹt ở popup sự kiện bắt buộc / công an / vượt ngục / rà mìn
+      if (life.activeEvent || life.pendingPolice || showPrisonEscape || showMinesweeper) {
+        return true;
+      }
+      return false;
+    };
+
+    const unregister = registerAndroidBackButton(closeTopmostOverlay, () => {
+      setExitBackHint(true);
+      if (exitHintTimerRef.current) {
+        window.clearTimeout(exitHintTimerRef.current);
+      }
+      exitHintTimerRef.current = window.setTimeout(() => {
+        setExitBackHint(false);
+      }, 2000);
+    });
+
+    return () => {
+      unregister();
+      if (exitHintTimerRef.current) {
+        window.clearTimeout(exitHintTimerRef.current);
+      }
+    };
+  }, [
+    activeTab,
+    interviewTrack,
+    life.activeEvent,
+    life.pendingPolice,
+    revealedHeirloom,
+    showBlackjack,
+    showCemetery,
+    showChallenges,
+    showDriverTest,
+    showGodMode,
+    showMinesweeper,
+    showNewLifeCreator,
+    showPrisonEscape,
+    showProfile,
+    showSafeCrack,
     showSaveSlots,
     showTimeMachine,
   ]);
@@ -836,6 +937,12 @@ export const App: React.FC = () => {
             onMutateLife={(updater) => setLife((prev) => updater(prev))}
           />
         )}
+        {/* ANDROID NATIVE BACK-TO-EXIT FLOATING TOAST */}
+        {exitBackHint && (
+          <div className="android-exit-toast" role="status" aria-live="polite">
+            Nhấn nút Quay lại lần nữa để thoát BiLife VN
+          </div>
+        )}
       </main>
 
       {/* ======================== DESKTOP DYNASTY LEDGER SIDEBAR ======================== */}
@@ -843,7 +950,7 @@ export const App: React.FC = () => {
         <div className="ledger-brand">
           <span className="brand-seal bitlife-seal-red">B</span>
           <div>
-            <h2>BiLife Omega v4.0</h2>
+            <h2>BiLife VN v6.0 APK</h2>
             <p className="muted-sm">Mô Phỏng Trọn Vẹn Kiếp Người Việt Nam</p>
           </div>
         </div>

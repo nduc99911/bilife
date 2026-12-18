@@ -2,3 +2,14 @@ node_modules/
 dist/
 .DS_Store
 *.local
+
+# Android build outputs & signing secrets (never commit keys or compiled binaries)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+release/*.apk
+release/*.aab
+release/keystore-password.txt

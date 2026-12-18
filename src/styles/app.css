@@ -2034,7 +2034,7 @@ button {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 13px 9px;
+  padding: 9px 13px 9px;
 }
 
 .header-top-row {
@@ -3505,4 +3505,68 @@ button {
   box-shadow:
     0 2.5px 0 #14532d,
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* ======================== NATIVE ANDROID APK POLISH & SAVE TRANSFER ======================== */
+
+.device-stage {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.device-stage input,
+.device-stage textarea,
+.device-stage select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.android-exit-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.94);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 102, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  z-index: 60;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.save-transfer-card {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+
+.save-transfer-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.save-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.save-code-input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-sheet);
+  color: var(--ink-primary);
+  font-size: 0.76rem;
 }
