@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bilife-vn-v6.1-scenarios';
+const CACHE_NAME = 'bilife-vn-v6.2-masterwork';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

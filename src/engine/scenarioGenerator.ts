@@ -21,6 +21,7 @@ import {
 import { CAREER_TRACKS, formatVND, generateVietnameseName, UNIVERSITY_MAJORS } from '../data/worldData';
 import { DegreeMajorId, LifeEvent, LifeState, Person } from '../types/game';
 import { generatePeersIfNeeded } from './omegaEngine';
+import { buildButterflyArcSeedCandidates } from './v62Engine';
 
 type RNG = () => number;
 
@@ -1596,6 +1597,11 @@ export function buildPersonalAndWorldCandidates(state: LifeState, _rng: RNG): Li
         ],
       },
     );
+
+    // Inject Butterfly-Effect Multi-Year Story Arc Seeds (consequences hit 3-5 years later!)
+    for (const seedEv of buildButterflyArcSeedCandidates(state, _rng)) {
+      list.push(seedEv);
+    }
 
     // Inject age- & wealth-eligible Megabank World, Senior (55+), Billionaire VIP, and BitLife Legends!
     for (const worldEv of MEGABANK_WORLD_SCENARIOS) {

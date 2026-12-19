@@ -188,6 +188,8 @@ interface ActionDrawerProps {
   onPrisonJob: () => void;
   onPrisonRiot: () => void;
   onOpenPrisonEscape: () => void;
+  onOpenAuctionHouse: () => void;
+  onOpenFamilyTree: () => void;
   onMutateLife: (updater: (prev: LifeState) => LifeState) => void;
 }
 
@@ -825,6 +827,22 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
 
               {relSubTab === 'people' ? (
                 <>
+                  {/* v6.2 VISUAL FAMILY TREE & BLOODLINE DNA BANNER */}
+                  <button
+                    type="button"
+                    className="attic-quick-banner"
+                    style={{ width: '100%', marginBottom: 4 }}
+                    onClick={() => {
+                      soundFX.playPop();
+                      props.onOpenFamilyTree();
+                    }}
+                  >
+                    <span>
+                      🌳 Sơ Đồ Cây Gia Phả ({life.dynastyName} • Đời {life.generation}) & Xét Nghiệm ADN
+                    </span>
+                    <strong>Mở ngay</strong>
+                  </button>
+
                   {/* Partner / Spouse Spotlight */}
                   {(() => {
                     const partner = life.relationships.find(
@@ -1281,6 +1299,24 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = (props) => {
 
               {assetSubTab === 'legacy' && (
                 <>
+                  {/* v6.2 LIVE NPC ANTIQUE AUCTION HOUSE BANNER */}
+                  {life.age >= 18 && !life.inPrison && (
+                    <button
+                      type="button"
+                      className="attic-quick-banner"
+                      style={{ width: '100%', marginBottom: 4 }}
+                      onClick={() => {
+                        soundFX.playPop();
+                        props.onOpenAuctionHouse();
+                      }}
+                    >
+                      <span>
+                        🔨 Sàn Đấu Giá Đồ Cổ & Hàng Hiếm VIP (Đang giữ {life.auctionVault?.length ?? 0} bảo vật)
+                      </span>
+                      <strong>Đấu giá</strong>
+                    </button>
+                  )}
+
                   {/* ATTIC HEIRLOOM HUNT */}
                   <div className="panel-box panel-highlight">
                     <div className="panel-box-head">

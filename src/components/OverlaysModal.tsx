@@ -21,6 +21,7 @@ import {
 } from '../data/worldData';
 import { generateRandomNewLifeConfig } from '../engine/lifeEngine';
 import { soundFX } from '../engine/sound';
+import { exportLifePosterPng } from '../native/updateAndPoster';
 import {
   CareerTrack,
   FamilyWealthId,
@@ -552,6 +553,7 @@ interface TombstoneModalProps {
   cemetery: TombstoneRecord[];
   onContinueChild: (childId: string) => void;
   onStartFresh: () => void;
+  onReplaySameLife?: () => void;
   onRewindFromDeath?: () => void;
 }
 
@@ -561,6 +563,7 @@ export const TombstoneModal: React.FC<TombstoneModalProps> = ({
   cemetery,
   onContinueChild,
   onStartFresh,
+  onReplaySameLife,
   onRewindFromDeath,
 }) => {
   const ribbon = RIBBON_CATALOG[record.ribbonId];
@@ -699,9 +702,24 @@ export const TombstoneModal: React.FC<TombstoneModalProps> = ({
           )}
 
           <div className="btn-row-two" style={{ marginTop: 14 }}>
-            <button type="button" className="small-outline-btn" onClick={handleShareTomb}>
+            <button
+              type="button"
+              className="small-outline-btn"
+              onClick={async () => {
+                soundFX.playSuccess();
+                const res = await exportLifePosterPng(life, record.highestTitle, 'tombstone');
+                setShareMsg(
+                  res === 'shared'
+                    ? '🖼️ Đã mở bảng gửi ảnh Bia Mộ Huyền Thoại!'
+                    : res === 'downloaded'
+                      ? '🖼️ Đã tải ảnh Bia Mộ Poster PNG (1080×1350) siêu nét!'
+                      : 'Đang sao chép văn bản bia mộ...',
+                );
+                if (res === 'unsupported') await handleShareTomb();
+              }}
+            >
               <Share2 size={15} />
-              <span>Khoe Bia Mộ</span>
+              <span>🖼️ Ảnh Bia Mộ PNG</span>
             </button>
             <button
               type="button"
@@ -715,6 +733,20 @@ export const TombstoneModal: React.FC<TombstoneModalProps> = ({
               <span>Đầu Thai Kiếp Mới</span>
             </button>
           </div>
+
+          {onReplaySameLife && (
+            <button
+              type="button"
+              className="small-outline-btn"
+              style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
+              onClick={() => {
+                soundFX.playSuccess();
+                onReplaySameLife();
+              }}
+            >
+              🔄 Sống Lại Đúng Cuộc Đời "{life.originBlueprint?.fullName ?? record.fullName}" Từ 0 Tuổi
+            </button>
+          )}
         </div>
       </div>
     </div>

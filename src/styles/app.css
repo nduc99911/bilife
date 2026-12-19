@@ -3570,3 +3570,253 @@ button {
   color: var(--ink-primary);
   font-size: 0.76rem;
 }
+
+/* ======================== v6.2 MASTERWORK STYLES (MACRO, AUCTION, FAMILY TREE, QUESTS, UPDATE) ======================== */
+
+.update-apk-banner {
+  background: linear-gradient(90deg, #f59e0b 0%, #eab308 100%);
+  color: #451a03;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.update-apk-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.update-apk-close {
+  border: none;
+  background: rgba(0, 0, 0, 0.14);
+  color: inherit;
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.macro-ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.macro-boom {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.macro-neutral {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #7dd3fc;
+}
+
+.macro-crisis {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.macro-butterfly {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+
+.auction-wallet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+}
+
+.auction-live-arena {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.auction-item-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.auction-hero-emoji {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.auction-bid-board {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-sheet);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.auction-rivals-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.auction-rival-chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.rival-in {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.rival-out {
+  background: #e2e8f0;
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.auction-feed-box {
+  background: var(--bg-sheet);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 8px 10px;
+  max-height: 110px;
+  overflow-y: auto;
+  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.section-mini-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  margin: 0 0 6px;
+}
+
+.tree-section {
+  margin-bottom: 8px;
+}
+
+.tree-gen-chain {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.tree-row-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.tree-node-card {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 9px 11px;
+  font-size: 0.8rem;
+  min-width: 148px;
+}
+
+.tree-current {
+  border-color: #0d8a6a;
+  background: var(--jade-soft);
+}
+
+.tree-heir {
+  border-color: #38bdf8;
+}
+
+.tree-deceased {
+  opacity: 0.72;
+}
+
+.tree-gen-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0f2544;
+  color: #ffe066;
+  margin-bottom: 4px;
+}
+
+.tree-connector-arrow {
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin: 5px 0;
+}
+
+.quest-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-light);
+  overflow: hidden;
+  margin: 6px 0 8px;
+}
+
+.quest-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+
+.quest-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+
+.quest-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quest-step-done {
+  color: #15803d;
+  font-weight: 700;
+}

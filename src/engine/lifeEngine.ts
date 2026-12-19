@@ -17,6 +17,12 @@ import {
 } from './omegaEngine';
 import { buildAnnualBitLifeEvents } from './scenarioGenerator';
 import {
+  buildCurrentDynastyNode,
+  createDefaultV62Slice,
+  popDueStoryArcEvent,
+  tickMacroEconomyCycle,
+} from './v62Engine';
+import {
   CAREER_TRACKS,
   extractSurname,
   FAMILY_WEALTH_CATALOG,
@@ -290,6 +296,15 @@ export function createNewLife(
   return {
     ...uniSlice,
     ...createDefaultOmegaSlice(),
+    ...createDefaultV62Slice(),
+    originBlueprint: {
+      fullName: finalConfig.fullName,
+      gender: finalConfig.gender,
+      hometown: finalConfig.hometown,
+      familyWealth: finalConfig.familyWealth,
+      talent: finalConfig.talent,
+      isBornRoyal: isRoyal,
+    },
     id: makeId('life', rng),
     generation: 1,
     dynastyName: `Gia tộc họ ${surname}`,
@@ -371,6 +386,31 @@ export function createNewLife(
       },
     ],
   };
+}
+
+export function replaySameLifeFromBirth(
+  state: LifeState,
+  rng: RNG = Math.random,
+): LifeState {
+  const bp = state.originBlueprint ?? {
+    fullName: state.fullName,
+    gender: state.gender,
+    hometown: state.hometown,
+    familyWealth: state.familyWealth,
+    talent: state.talent,
+    isBornRoyal: Boolean(state.isBornRoyal),
+  };
+  return createNewLife(
+    {
+      fullName: bp.fullName,
+      gender: bp.gender,
+      hometown: bp.hometown,
+      familyWealth: bp.familyWealth,
+      talent: bp.talent,
+      isBornRoyal: bp.isBornRoyal,
+    },
+    rng,
+  );
 }
 
 export function continueAsChild(
@@ -531,6 +571,23 @@ export function continueAsChild(
     vehicles: [],
     markets: parentState.markets.map((m) => ({ ...m })),
     holdings: [],
+    ...createDefaultV62Slice(),
+    macroCycle: parentState.macroCycle ?? createDefaultV62Slice().macroCycle,
+    survivedCrashCount: parentState.survivedCrashCount ?? 0,
+    dynastyHistory: [
+      ...(parentState.dynastyHistory ?? []),
+      buildCurrentDynastyNode(parentState),
+    ],
+    auctionVault: (parentState.auctionVault ?? []).map((a) => ({ ...a })),
+    auctionsWonCount: parentState.auctionsWonCount ?? 0,
+    originBlueprint: {
+      fullName: child.name,
+      gender: child.gender,
+      hometown: parentState.hometown,
+      familyWealth: shareCash >= 2_000_000_000 ? 'rich' : shareCash >= 200_000_000 ? 'middle' : 'working',
+      talent,
+      isBornRoyal: false,
+    },
 
     seenEventIds: [],
     activeEvent: null,
@@ -952,12 +1009,30 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     );
   }
 
-  // 5. Real Estate, Vehicles & Investment Markets
+  // 5. Global Macro-Economy Cycle, Real Estate, Vehicles, Auction Collectibles & Markets
+  next.dnaDramaTestedThisYear = false;
+  const macroTick = tickMacroEconomyCycle(next, rng);
+  next.macroCycle = macroTick.cycle;
+  if (macroTick.survivedCrashDelta > 0) {
+    next.survivedCrashCount = (next.survivedCrashCount ?? 0) + macroTick.survivedCrashDelta;
+  }
+  if (macroTick.headlineLog) {
+    next.logs = addLog(next.logs, age, macroTick.headlineLog, 'money', 'Kinh tế Vĩ mô', rng);
+  }
+  const activeMacro = macroTick.cycle;
+
+  if ((next.auctionVault?.length ?? 0) > 0) {
+    next.auctionVault = (next.auctionVault ?? []).map((a) => ({
+      ...a,
+      currentValue: Math.round(a.currentValue * (1 + randInt(9, 19, rng) / 100)),
+    }));
+  }
+
   let totalNetRent = 0;
   next.properties = next.properties.map((prop) => {
     const catalog = PROPERTY_CATALOG.find((c) => c.id === prop.catalogId);
     const vol = catalog?.volatility ?? 0.08;
-    const growth = (rng() * 2 - 0.55) * vol; // slight upward bias like VN real estate
+    const growth = (rng() * 2 - 0.55) * vol + activeMacro.realEstateBonusPct / 100;
     const newValue = Math.max(200_000_000, Math.round(prop.currentValue * (1 + growth)));
     const newRent = Math.round(newValue * (catalog?.annualRentYield ?? 0.05));
     const maint = Math.round(newValue * (catalog?.maintenanceRate ?? 0.01));
@@ -1002,9 +1077,10 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
 
   next.markets = next.markets.map((m) => {
     let pct = 0;
-    if (m.id === 'gold') pct = randInt(-5, 14, rng);
-    else if (m.id === 'vn30') pct = randInt(-18, 28, rng);
-    else pct = randInt(-55, 125, rng);
+    if (m.id === 'gold') pct = randInt(-5, 14, rng) + activeMacro.goldBonusPct;
+    else if (m.id === 'vn30') pct = randInt(-18, 28, rng) + activeMacro.stockBonusPct;
+    else pct = randInt(-55, 125, rng) + activeMacro.cryptoBonusPct;
+    pct = Math.max(-75, pct);
     const updatedPrice = Math.max(500_000, Math.round(m.unitPrice * (1 + pct / 100)));
     return {
       ...m,
@@ -1210,11 +1286,33 @@ export function advanceOneYear(prevState: LifeState, rng: RNG = Math.random): Li
     next.dateCandidates = generateDateCandidates(age, next.gender, rng);
   }
 
-  // 8. Pick Yearly Branching Events (100% BitLife Interactive Storyteller + Chained Adult Situations!)
+  // 8. Pick Yearly Branching Events (Butterfly-Effect Multi-Year Payoffs + Chained Adult Situations!)
+  const dueArc = popDueStoryArcEvent(next, rng);
+  next.pendingStoryArcs = dueArc.remainingArcs;
+  if (dueArc.completedKey) {
+    next.completedStoryArcKeys = [
+      ...(next.completedStoryArcKeys ?? []),
+      dueArc.completedKey,
+    ];
+  }
+
   const staticEvent = selectAnnualEvent(next, rng);
-  const { primary: pickedEvent, queued } = buildAnnualBitLifeEvents(next, staticEvent, rng);
+  const { primary: plannedPrimary, queued: plannedQueued } = buildAnnualBitLifeEvents(
+    next,
+    staticEvent,
+    rng,
+  );
+  const pickedEvent = dueArc.event ?? plannedPrimary;
+  const queued = dueArc.event
+    ? plannedPrimary
+      ? [{ ...plannedPrimary, queueStepLabel: 'Tình huống 2/2' }]
+      : plannedQueued
+    : plannedQueued;
   if (pickedEvent) {
-    next.activeEvent = pickedEvent;
+    next.activeEvent =
+      dueArc.event && queued.length > 0
+        ? { ...pickedEvent, queueStepLabel: 'Tình huống 1/2' }
+        : pickedEvent;
     next.queuedEvents = queued;
     for (const evItem of [pickedEvent, ...queued]) {
       if (!next.seenEventIds.includes(evItem.id)) {
@@ -1434,6 +1532,10 @@ export function resolveEventChoice(
         yearsKnown: 1,
       },
     ];
+  }
+
+  if (outcome.scheduleStoryArc) {
+    next.pendingStoryArcs = [...(next.pendingStoryArcs ?? []), outcome.scheduleStoryArc];
   }
 
   if (outcome.prisonYears && outcome.prisonYears > 0) {

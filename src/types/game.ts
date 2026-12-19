@@ -1,5 +1,6 @@
 import { OmegaExpansionSlice } from './omega';
 import { UniverseExpansionSlice } from './universe';
+import { PendingStoryArc, V62LifeSlice } from './v62';
 
 export type Gender = 'male' | 'female';
 
@@ -235,6 +236,7 @@ export interface EventChoiceOutcome {
   grantStarterJobTrackId?: string;
   relationshipTarget?: 'parents' | 'partner' | 'all';
   relationshipDelta?: number;
+  scheduleStoryArc?: PendingStoryArc;
 }
 
 export interface EventChoice {
@@ -470,7 +472,7 @@ export interface ChallengeDef {
   steps: string[];
 }
 
-export interface LifeState extends UniverseExpansionSlice, OmegaExpansionSlice {
+export interface LifeState extends UniverseExpansionSlice, OmegaExpansionSlice, Partial<V62LifeSlice> {
   id: string;
   generation: number;
   dynastyName: string;

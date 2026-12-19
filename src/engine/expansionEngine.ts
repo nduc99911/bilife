@@ -26,6 +26,7 @@ import {
 
 import { createDefaultUniverseSlice } from './universeEngine';
 import { createDefaultOmegaSlice } from './omegaEngine';
+import { createDefaultV62Slice, getActiveMacroCycle } from './v62Engine';
 
 function clamp(val: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, Math.round(val)));
@@ -73,6 +74,7 @@ export function computeFullNetWorth(state: LifeState): number {
     return s + (m ? h.units * m.unitPrice : 0);
   }, 0);
   const heirloomVal = (state.heirlooms ?? []).reduce((s, h) => s + h.currentValue, 0);
+  const auctionVal = (state.auctionVault ?? []).reduce((s, a) => s + a.currentValue, 0);
   const hauntedVal = (state.hauntedProperties ?? []).reduce((s, p) => s + p.currentValue, 0);
   const jewelryVal = (state.jewelry ?? []).reduce((s, j) => s + j.trueValue, 0);
   const islandVal = (state.privateIslands ?? []).reduce((s, i) => s + i.currentValue, 0);
@@ -88,6 +90,7 @@ export function computeFullNetWorth(state: LifeState): number {
       craftVal +
       invVal +
       heirloomVal +
+      auctionVal +
       hauntedVal +
       jewelryVal +
       islandVal +
@@ -100,9 +103,11 @@ export function computeFullNetWorth(state: LifeState): number {
 export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeState {
   const uniDefaults = createDefaultUniverseSlice(raw.isBornRoyal ?? false, raw.gender ?? 'male');
   const omegaDefaults = createDefaultOmegaSlice();
+  const v62Defaults = createDefaultV62Slice();
   return {
     ...uniDefaults,
     ...omegaDefaults,
+    ...v62Defaults,
     ...raw,
     currentCountryId: raw.currentCountryId ?? 'vn',
     schoolClubId: raw.schoolClubId,
@@ -149,6 +154,22 @@ export function normalizeLifeState(raw: Partial<LifeState> & LifeState): LifeSta
     tattoosCount: raw.tattoosCount ?? 0,
     historySnapshots: raw.historySnapshots ?? [],
     queuedEvents: raw.queuedEvents ?? [],
+    macroCycle: raw.macroCycle ?? v62Defaults.macroCycle,
+    survivedCrashCount: raw.survivedCrashCount ?? 0,
+    pendingStoryArcs: raw.pendingStoryArcs ?? [],
+    completedStoryArcKeys: raw.completedStoryArcKeys ?? [],
+    dynastyHistory: raw.dynastyHistory ?? [],
+    auctionVault: raw.auctionVault ?? [],
+    auctionsWonCount: raw.auctionsWonCount ?? 0,
+    completedQuestIds: raw.completedQuestIds ?? [],
+    originBlueprint: raw.originBlueprint ?? {
+      fullName: raw.fullName,
+      gender: raw.gender ?? 'male',
+      hometown: raw.hometown ?? 'Hà Nội',
+      familyWealth: raw.familyWealth ?? 'middle',
+      talent: raw.talent ?? 'scholar',
+      isBornRoyal: Boolean(raw.isBornRoyal),
+    },
   };
 }
 
@@ -816,7 +837,8 @@ export function tickBusinessAnnual(state: LifeState, rng: RNG): LifeState {
   const mktExtraCost = ind.operatingCostPerBranch * (biz.marketingLevel - 1) * 0.14;
   const qualityMult = 0.72 + (biz.productQuality / 100) * 0.55;
   const smartsBonus = 0.92 + (state.smarts / 100) * 0.22;
-  const macroSwing = 1 + (rng() * 2 - 0.88) * ind.volatility;
+  const macroCycleMult = getActiveMacroCycle(state).businessRevMult;
+  const macroSwing = (1 + (rng() * 2 - 0.88) * ind.volatility) * macroCycleMult;
 
   const revenue = Math.round(
     biz.branches *

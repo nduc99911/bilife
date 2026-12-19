@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bomb, Car, CheckCircle2, FileText, Flag, Share2, Sparkles, Trophy, X, Zap } from 'lucide-react';
+import { Bomb, Car, CheckCircle2, FileText, Flag, Image as ImageIcon, RotateCcw, Share2, Sparkles, Trophy, X, Zap } from 'lucide-react';
 import {
   COUNTRIES_CATALOG,
   DRIVER_TEST_QUESTIONS,
@@ -14,6 +14,8 @@ import {
 } from '../data/worldData';
 import { computeFullNetWorth, GodModePatch } from '../engine/expansionEngine';
 import { soundFX } from '../engine/sound';
+import { evaluateThematicQuests } from '../engine/v62Engine';
+import { exportLifePosterPng } from '../native/updateAndPoster';
 import { HeirloomItem, HeirloomRarity, LifeState } from '../types/game';
 
 // ======================== 1. CASINO BLACKJACK 21 MINI-GAME ========================
@@ -767,18 +769,23 @@ export const GodModeModal: React.FC<GodModeModalProps> = ({ life, onApply, onClo
 // ======================== 6. CHALLENGES TROPHY MODAL ========================
 
 interface ChallengesModalProps {
+  life: LifeState;
   completedIds: string[];
   onClose: () => void;
 }
 
-export const ChallengesModal: React.FC<ChallengesModalProps> = ({ completedIds, onClose }) => {
+export const ChallengesModal: React.FC<ChallengesModalProps> = ({ life, completedIds, onClose }) => {
+  const [subTab, setSubTab] = useState<'quests' | 'trophies'>('quests');
+  const quests = useMemo(() => evaluateThematicQuests(life), [life]);
+  const questsDone = quests.filter((q) => q.isComplete).length;
+
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-card modal-wide">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="modal-card modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-stamp stamp-cobalt">
           <Trophy size={15} />
           <span>
-            Bảng Vàng Thử Thách Đời Người ({completedIds.length}/{LIFE_CHALLENGES.length} Cúp)
+            Thử Thách & Bảng Vàng ({questsDone}/{quests.length} Nhiệm vụ • {completedIds.length}/{LIFE_CHALLENGES.length} Cúp)
           </span>
           <button type="button" className="icon-close-btn" onClick={onClose} aria-label="Đóng">
             <X size={18} />
@@ -786,39 +793,93 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({ completedIds, 
         </div>
 
         <div className="modal-body">
-          <div className="list-stack">
-            {LIFE_CHALLENGES.map((ch) => {
-              const done = completedIds.includes(ch.id);
-              return (
-                <div
-                  key={ch.id}
-                  className={`panel-box ${done ? 'panel-highlight' : ''}`}
-                >
-                  <div className="panel-box-head" style={{ justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: '1.3rem' }}>{ch.emoji}</span>
-                      <strong>{ch.title}</strong>
-                    </div>
-                    {done ? (
-                      <span className="pill-tag tag-money">
-                        <CheckCircle2 size={13} style={{ verticalAlign: 'middle' }} /> Đã chinh phục
-                      </span>
-                    ) : (
-                      <span className="pill-tag">Đang mở</span>
-                    )}
-                  </div>
-                  <p className="muted-sm" style={{ margin: '0 0 6px' }}>
-                    {ch.description}
-                  </p>
-                  <ul className="challenge-steps">
-                    {ch.steps.map((st, idx) => (
-                      <li key={idx}>{st}</li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+          <div className="segmented-two" style={{ marginBottom: 12 }}>
+            <button
+              type="button"
+              className={subTab === 'quests' ? 'seg-active' : ''}
+              onClick={() => setSubTab('quests')}
+            >
+              🎯 Nhiệm Vụ Chủ Đề ({questsDone}/{quests.length})
+            </button>
+            <button
+              type="button"
+              className={subTab === 'trophies' ? 'seg-active' : ''}
+              onClick={() => setSubTab('trophies')}
+            >
+              🏆 Cúp Huyền Thoại ({completedIds.length}/{LIFE_CHALLENGES.length})
+            </button>
           </div>
+
+          {subTab === 'quests' ? (
+            <div className="list-stack">
+              {quests.map((q) => {
+                const pct = Math.round((q.completedCount / q.steps.length) * 100);
+                return (
+                  <div
+                    key={q.id}
+                    className={`panel-box ${q.isComplete ? 'panel-highlight' : ''}`}
+                  >
+                    <div className="panel-box-head" style={{ justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: '1.25rem' }}>{q.emoji}</span>
+                        <strong>{q.title}</strong>
+                      </div>
+                      <span className={`pill-tag ${q.isComplete ? 'tag-money' : ''}`}>
+                        {q.isComplete
+                          ? '✅ Hoàn thành!'
+                          : `${q.difficulty} • ${q.completedCount}/${q.steps.length}`}
+                      </span>
+                    </div>
+                    <div className="quest-progress-track">
+                      <div className="quest-progress-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                    <ul className="quest-checklist">
+                      {q.steps.map((st, idx) => (
+                        <li key={idx} className={st.done ? 'quest-step-done' : ''}>
+                          <span>{st.done ? '✅' : '⬜'}</span>
+                          <span>{st.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="list-stack">
+              {LIFE_CHALLENGES.map((ch) => {
+                const done = completedIds.includes(ch.id);
+                return (
+                  <div
+                    key={ch.id}
+                    className={`panel-box ${done ? 'panel-highlight' : ''}`}
+                  >
+                    <div className="panel-box-head" style={{ justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: '1.3rem' }}>{ch.emoji}</span>
+                        <strong>{ch.title}</strong>
+                      </div>
+                      {done ? (
+                        <span className="pill-tag tag-money">
+                          <CheckCircle2 size={13} style={{ verticalAlign: 'middle' }} /> Đã chinh phục
+                        </span>
+                      ) : (
+                        <span className="pill-tag">Đang mở</span>
+                      )}
+                    </div>
+                    <p className="muted-sm" style={{ margin: '0 0 6px' }}>
+                      {ch.description}
+                    </p>
+                    <ul className="challenge-steps">
+                      {ch.steps.map((st, idx) => (
+                        <li key={idx}>{st}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -854,6 +915,7 @@ interface ProfileShareModalProps {
   life: LifeState;
   subtitle: string;
   onSearchAttic: () => void;
+  onReplaySameLife: () => void;
   onClose: () => void;
 }
 
@@ -861,6 +923,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({
   life,
   subtitle,
   onSearchAttic,
+  onReplaySameLife,
   onClose,
 }) => {
   const [copiedNotice, setCopiedNotice] = useState<string>('');
@@ -870,12 +933,24 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({
 
   const handleShare = async () => {
     soundFX.playSuccess();
-    const summary = `🌟 [BiLife Việt Nam] Mình đang sống cuộc đời ${life.fullName} (${life.age} tuổi - ${subtitle}), Đời thứ ${life.generation} tại ${country.flag} ${country.name} với Tổng tài sản ${formatVND(netWorth)} (${life.properties.length} Sổ đỏ, ${life.heirlooms.length} Cổ vật)!`;
+    const summary = `🌟 [BiLife Việt Nam] Mình đang sống cuộc đời ${life.fullName} (${life.age} tuổi - ${subtitle}), Đời thứ ${life.generation} tại ${country.flag} ${country.name} với Tổng tài sản ${formatVND(netWorth)} (${life.properties.length} Sổ đỏ, ${life.heirlooms.length + (life.auctionVault?.length ?? 0)} Cổ vật)!`;
     const res = await shareLifeSummary('BiLife Việt Nam — Mô Phỏng Kiếp Người', summary);
     setCopiedNotice(
       res === 'shared'
         ? 'Đã mở bảng chia sẻ!'
         : 'Đã sao chép chiến tích + link game! Dán gửi bạn bè ngay nhé!',
+    );
+  };
+
+  const handleExportPoster = async () => {
+    soundFX.playSuccess();
+    const res = await exportLifePosterPng(life, subtitle, 'profile');
+    setCopiedNotice(
+      res === 'shared'
+        ? '🖼️ Đã mở bảng chia sẻ ảnh Poster chiến tích!'
+        : res === 'downloaded'
+          ? '🖼️ Đã tải xuống ảnh Poster PNG (1080×1350) siêu nét để khoe Zalo/Facebook!'
+          : 'Không thể xuất ảnh trên trình duyệt này.',
     );
   };
 
@@ -985,9 +1060,29 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({
             </div>
           )}
 
-          <button type="button" className="primary-jade-cta" onClick={handleShare}>
-            <Share2 size={17} />
-            <span>Khoe Chiến Tích & Gửi Link Cho Bạn Bè</span>
+          <div className="btn-row-two" style={{ marginTop: 12 }}>
+            <button type="button" className="small-solid-btn" onClick={() => void handleExportPoster()}>
+              <ImageIcon size={15} />
+              <span>Xuất Ảnh Poster PNG</span>
+            </button>
+            <button type="button" className="small-outline-btn" onClick={() => void handleShare()}>
+              <Share2 size={15} />
+              <span>Chép Link Khoe</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="small-outline-btn"
+            style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
+            onClick={() => {
+              soundFX.playPop();
+              onClose();
+              onReplaySameLife();
+            }}
+          >
+            <RotateCcw size={14} />
+            <span>🔄 Sống Lại Đúng Kiếp "{life.originBlueprint?.fullName ?? life.fullName}" Từ 0 Tuổi</span>
           </button>
         </div>
       </div>

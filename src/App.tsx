@@ -39,10 +39,13 @@ import {
   TombstoneModal,
 } from './components/OverlaysModal';
 import { SaveSlotsModal, TimeMachineModal } from './components/TimeAndSlotsModal';
+import { AuctionHouseModal, FamilyTreeModal } from './components/V62Modals';
 import {
   resolveCustomFreeTextChoice,
   rewindTimeMachine,
 } from './engine/omegaEngine';
+import { getActiveMacroCycle } from './engine/v62Engine';
+import { AppUpdateInfo, checkForAppUpdate } from './native/updateAndPoster';
 import { triggerCareerSituationNow } from './engine/scenarioGenerator';
 import { COUNTRIES_CATALOG, LIFE_CHALLENGES, MARTIAL_ARTS_BELTS } from './data/expansionData';
 import {
@@ -105,6 +108,7 @@ import {
   performPrisonAction,
   proposeAndMarry,
   refreshDateCandidates,
+  replaySameLifeFromBirth,
   resolveEventChoice,
   resolvePoliceEncounter,
   resolvePrisonEscape,
@@ -173,6 +177,10 @@ export const App: React.FC = () => {
   const [showProfile, setShowProfile] = useState<boolean>(false);
   const [showTimeMachine, setShowTimeMachine] = useState<boolean>(false);
   const [showSaveSlots, setShowSaveSlots] = useState<boolean>(false);
+  const [showAuctionHouse, setShowAuctionHouse] = useState<boolean>(false);
+  const [showFamilyTree, setShowFamilyTree] = useState<boolean>(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState<boolean>(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return window.localStorage.getItem(STORAGE_THEME_KEY) === 'dark' ? 'dark' : 'light';
@@ -193,6 +201,12 @@ export const App: React.FC = () => {
       // Ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    void checkForAppUpdate().then((info) => {
+      if (info) setUpdateInfo(info);
+    });
+  }, []);
 
   const diaryEndRef = useRef<HTMLDivElement | null>(null);
   const recordedDeathIdRef = useRef<string | null>(null);
@@ -250,6 +264,8 @@ export const App: React.FC = () => {
     showProfile ||
     showTimeMachine ||
     showSaveSlots ||
+    showAuctionHouse ||
+    showFamilyTree ||
     !!interviewTrack ||
     !!life.activeEvent ||
     !!life.pendingPolice;
@@ -268,6 +284,8 @@ export const App: React.FC = () => {
         else if (showProfile) setShowProfile(false);
         else if (showTimeMachine) setShowTimeMachine(false);
         else if (showSaveSlots) setShowSaveSlots(false);
+        else if (showAuctionHouse) setShowAuctionHouse(false);
+        else if (showFamilyTree) setShowFamilyTree(false);
       } else if ((e.key === ' ' || e.code === 'Space') && !anyOverlayOpen && life.alive) {
         e.preventDefault();
         handleAgeUp();
@@ -287,6 +305,8 @@ export const App: React.FC = () => {
     showProfile,
     showSaveSlots,
     showTimeMachine,
+    showAuctionHouse,
+    showFamilyTree,
   ]);
 
   useEffect(() => {
@@ -343,6 +363,14 @@ export const App: React.FC = () => {
         setShowSaveSlots(false);
         return true;
       }
+      if (showAuctionHouse) {
+        setShowAuctionHouse(false);
+        return true;
+      }
+      if (showFamilyTree) {
+        setShowFamilyTree(false);
+        return true;
+      }
       // Giữ nguyên khi đang kẹt ở popup sự kiện bắt buộc / công an / vượt ngục / rà mìn
       if (life.activeEvent || life.pendingPolice || showPrisonEscape || showMinesweeper) {
         return true;
@@ -384,6 +412,8 @@ export const App: React.FC = () => {
     showSafeCrack,
     showSaveSlots,
     showTimeMachine,
+    showAuctionHouse,
+    showFamilyTree,
   ]);
 
   const groupedLogs = useMemo(() => {
@@ -419,6 +449,15 @@ export const App: React.FC = () => {
     setShowNewLifeCreator(false);
     setActiveTab(null);
   };
+
+  const handleReplaySameLife = () => {
+    recordedDeathIdRef.current = null;
+    setLife((prev) => replaySameLifeFromBirth(prev));
+    setActiveTab(null);
+    setShowNewLifeCreator(false);
+  };
+
+  const activeMacro = useMemo(() => getActiveMacroCycle(life), [life]);
 
   const handleSearchAttic = () => {
     const { nextState, found } = searchAtticHeirloom(life);
@@ -563,6 +602,28 @@ export const App: React.FC = () => {
           </div>
         </div>
 
+        {/* IN-APP APK AUTO-UPDATE BANNER (ONLY WHEN NEWER GITHUB RELEASE EXISTS) */}
+        {updateInfo && !updateDismissed && (
+          <div className="update-apk-banner">
+            <a
+              href={updateInfo.apkDownloadUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="update-apk-link"
+            >
+              🚀 Đã có BiLife VN v{updateInfo.latestVersion} mới! Bấm tải APK cập nhật ngay →
+            </a>
+            <button
+              type="button"
+              className="update-apk-close"
+              onClick={() => setUpdateDismissed(true)}
+              aria-label="Ẩn thông báo cập nhật"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* CHARACTER PROFILE STRIP BELOW RED BANNER */}
         <header className="identity-header">
           <div className="header-top-row">
@@ -625,6 +686,44 @@ export const App: React.FC = () => {
                 <span>🎭 Tình huống Nghề</span>
               </button>
             )}
+            <span
+              className={`macro-ticker-pill macro-${activeMacro.tone}`}
+              title={`${activeMacro.name}: ${activeMacro.description}`}
+            >
+              {activeMacro.emoji} {activeMacro.shortTag} ({activeMacro.yearsLeft}n)
+            </span>
+            {(life.pendingStoryArcs?.length ?? 0) > 0 && (
+              <span
+                className="macro-ticker-pill macro-butterfly"
+                title="Số chuỗi Hiệu ứng Cánh Bướm đang ấp ủ sẽ kích hoạt sau vài năm nữa"
+              >
+                🦋 {life.pendingStoryArcs?.length} mầm nhân quả
+              </span>
+            )}
+            {life.alive && life.age >= 18 && !life.inPrison && (
+              <button
+                type="button"
+                className="mini-profile-pill mini-pill-gold"
+                onClick={() => {
+                  soundFX.playPop();
+                  setActiveTab(null);
+                  setShowAuctionHouse(true);
+                }}
+              >
+                <span>🔨 Đấu Giá</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="mini-profile-pill mini-pill-blue"
+              onClick={() => {
+                soundFX.playPop();
+                setActiveTab(null);
+                setShowFamilyTree(true);
+              }}
+            >
+              <span>🌳 Gia Phả</span>
+            </button>
             <button
               type="button"
               className="mini-profile-pill mini-pill-blue"
@@ -934,6 +1033,14 @@ export const App: React.FC = () => {
               setActiveTab(null);
               setShowPrisonEscape(true);
             }}
+            onOpenAuctionHouse={() => {
+              setActiveTab(null);
+              setShowAuctionHouse(true);
+            }}
+            onOpenFamilyTree={() => {
+              setActiveTab(null);
+              setShowFamilyTree(true);
+            }}
             onMutateLife={(updater) => setLife((prev) => updater(prev))}
           />
         )}
@@ -950,7 +1057,7 @@ export const App: React.FC = () => {
         <div className="ledger-brand">
           <span className="brand-seal bitlife-seal-red">B</span>
           <div>
-            <h2>BiLife VN v6.1 APK</h2>
+            <h2>BiLife VN v6.2 APK</h2>
             <p className="muted-sm">Mô Phỏng Trọn Vẹn Kiếp Người Việt Nam</p>
           </div>
         </div>
@@ -1173,8 +1280,25 @@ export const App: React.FC = () => {
 
       {showChallenges && (
         <ChallengesModal
+          life={life}
           completedIds={life.completedChallengeIds}
           onClose={() => setShowChallenges(false)}
+        />
+      )}
+
+      {showAuctionHouse && (
+        <AuctionHouseModal
+          life={life}
+          onMutateLife={(updater) => setLife((prev) => updater(prev))}
+          onClose={() => setShowAuctionHouse(false)}
+        />
+      )}
+
+      {showFamilyTree && (
+        <FamilyTreeModal
+          life={life}
+          onMutateLife={(updater) => setLife((prev) => updater(prev))}
+          onClose={() => setShowFamilyTree(false)}
         />
       )}
 
@@ -1183,6 +1307,7 @@ export const App: React.FC = () => {
           life={life}
           subtitle={subtitle}
           onSearchAttic={handleSearchAttic}
+          onReplaySameLife={handleReplaySameLife}
           onClose={() => setShowProfile(false)}
         />
       )}
@@ -1209,6 +1334,7 @@ export const App: React.FC = () => {
             if (nextGen) setLife(nextGen);
           }}
           onStartFresh={() => setShowNewLifeCreator(true)}
+          onReplaySameLife={handleReplaySameLife}
           onRewindFromDeath={() => {
             recordedDeathIdRef.current = null;
             setLife((s) => rewindTimeMachine(s, 1));

@@ -37,6 +37,7 @@ import {
   enrollUniversity,
   evaluateRibbon,
   proposeAndMarry,
+  replaySameLifeFromBirth,
   resolveEventChoice,
   resolvePrisonEscape,
   startDatingCandidate,
@@ -95,6 +96,15 @@ import {
   performProfessionSpecificAction,
   performWorkplaceRealLifeAction,
 } from './careerMasteryEngine';
+import {
+  AUCTION_CATALOG,
+  buildButterflyArcSeedCandidates,
+  evaluateThematicQuests,
+  performBloodlineDramaAction,
+  sellAuctionCollectible,
+  settleAuctionWin,
+  tickMacroEconomyCycle,
+} from './v62Engine';
 
 function createSeededRng(seed = 42): () => number {
   let s = seed >>> 0;
@@ -880,5 +890,87 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     const capped = triggerCareerSituationNow(exhaustedCeo, rng);
     expect(capped.activeEvent).toBeNull();
     expect(capped.lastOutcomeToast?.title).toContain('3 tình huống');
+  });
+
+  it('supports v6.2 Masterwork: Butterfly Multi-Year Arcs, Macro Economy Cycles, Live Auction Vault, Family Tree/DNA Drama, Replay Same Life & 8 Quests', () => {
+    const rng = createSeededRng(6200);
+    let hero = createNewLife(
+      {
+        fullName: 'Lê Hoàng Bách',
+        gender: 'male',
+        hometown: 'Hà Nội',
+        familyWealth: 'rich',
+        talent: 'tycoon',
+      },
+      rng,
+    );
+    hero = { ...hero, age: 28, cash: 80_000_000_000, health: 95 };
+
+    // 1. Butterfly-Effect Multi-Year Story Arc: Seed -> Schedule -> Trigger 4 years later!
+    const seeds = buildButterflyArcSeedCandidates(hero, rng);
+    expect(seeds.length).toBeGreaterThanOrEqual(5);
+    const friendSeed = seeds.find((s) => s.id === 'arc_seed_friend_startup_loan')!;
+    hero = { ...hero, activeEvent: friendSeed };
+    hero = resolveEventChoice(hero, 'lend_50m_believe', rng);
+    expect(hero.pendingStoryArcs?.length).toBe(1);
+    const dueAge = hero.pendingStoryArcs![0].triggerAge;
+
+    let payoffHit = false;
+    while (hero.age < dueAge) {
+      hero = { ...hero, activeEvent: null, queuedEvents: [], pendingPolice: null, health: 95 };
+      hero = advanceOneYear(hero, rng);
+      if (hero.activeEvent?.id.startsWith('arc_payoff_friend_')) {
+        payoffHit = true;
+      }
+    }
+    expect(payoffHit).toBe(true);
+    expect(hero.completedStoryArcKeys).toContain('friend_startup_loan');
+
+    // 2. Macro Economy Cycle rotation
+    const curCycle = hero.macroCycle!;
+    const forcedRotate = tickMacroEconomyCycle(
+      { ...hero, macroCycle: { ...curCycle, yearsLeft: 1 } },
+      rng,
+    );
+    expect(forcedRotate.cycle.id).not.toBe(curCycle.id);
+    expect(forcedRotate.headlineLog).toContain('BẢN TIN KINH TẾ VĨ MÔ');
+
+    // 3. Live Auction House Win -> Appreciate -> Sell
+    const item = AUCTION_CATALOG[0];
+    hero = settleAuctionWin(hero, item, item.startingBid, rng);
+    expect(hero.auctionVault?.length).toBe(1);
+    expect(hero.auctionsWonCount).toBe(1);
+    const valBefore = hero.auctionVault![0].currentValue;
+    hero = advanceOneYear({ ...hero, activeEvent: null, queuedEvents: [], pendingPolice: null }, rng);
+    expect(hero.auctionVault![0].currentValue).toBeGreaterThan(valBefore);
+    const cashBeforeSell = hero.cash;
+    hero = sellAuctionCollectible(hero, hero.auctionVault![0].uid, rng);
+    expect(hero.auctionVault?.length).toBe(0);
+    expect(hero.cash).toBeGreaterThan(cashBeforeSell);
+
+    // 4. Family Tree Bloodline Actions (Adopt Child, DNA Test, Clan Reunion) + Generation Archive
+    hero = performBloodlineDramaAction(hero, 'adopt_child', rng);
+    const adoptedChild = hero.relationships.find((r) => r.role === 'child')!;
+    expect(adoptedChild).toBeDefined();
+    hero = performBloodlineDramaAction(hero, 'dna_test', () => 0.1);
+    expect(hero.dnaDramaTestedThisYear).toBe(true);
+    hero = performBloodlineDramaAction(hero, 'clan_reunion', rng);
+
+    const nextGen = continueAsChild({ ...hero, alive: false }, adoptedChild.id, rng);
+    expect(nextGen).not.toBeNull();
+    expect(nextGen!.dynastyHistory?.length).toBe(1);
+    expect(nextGen!.dynastyHistory![0].fullName).toBe('Lê Hoàng Bách');
+
+    // 5. Replay Same Life from Birth (0 years old, same identity blueprint)
+    const replayed = replaySameLifeFromBirth(hero, rng);
+    expect(replayed.age).toBe(0);
+    expect(replayed.fullName).toBe('Lê Hoàng Bách');
+    expect(replayed.hometown).toBe('Hà Nội');
+    expect(replayed.talent).toBe('tycoon');
+
+    // 6. Thematic Multi-Step Quests Evaluation
+    const quests = evaluateThematicQuests(hero);
+    expect(quests).toHaveLength(8);
+    expect(quests.find((q) => q.id === 'quest_butterfly_master')?.completedCount).toBeGreaterThanOrEqual(2);
   });
 });
