@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bilife-vn-v6.0-apk';
+const CACHE_NAME = 'bilife-vn-v6.1-scenarios';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

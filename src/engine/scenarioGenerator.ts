@@ -1,9 +1,23 @@
 import { TRACK_CAREER_SCENARIOS } from '../data/careerScenariosData';
+import { CAREER_SCENARIOS_PACK_A } from '../data/careerScenariosPackA';
+import { CAREER_SCENARIOS_PACK_B1 } from '../data/careerScenariosPackB1';
+import { CAREER_SCENARIOS_PACK_B2 } from '../data/careerScenariosPackB2';
 import {
   MEGABANK_CEO_BLUEPRINTS,
   MEGABANK_WORLD_SCENARIOS,
   NEW_TRACK_CAREER_SCENARIOS,
 } from '../data/megabankScenariosData';
+import {
+  EXTRA_CEO_BLUEPRINTS,
+  MAFIA_CASINO_EXTRA_SCENARIOS,
+  MILITARY_EXTRA_SCENARIOS,
+  POLITICS_EXTRA_SCENARIOS,
+  PRO_ATHLETE_EXTRA_SCENARIOS,
+  ROYALTY_EXTRA_SCENARIOS,
+  SPECIAL_STAR_EXTRA_SCENARIOS,
+  UNIVERSAL_WORKPLACE_SCENARIOS,
+  UNIVERSITY_EXTRA_SCENARIOS,
+} from '../data/specialRoleScenariosData';
 import { CAREER_TRACKS, formatVND, generateVietnameseName, UNIVERSITY_MAJORS } from '../data/worldData';
 import { DegreeMajorId, LifeEvent, LifeState, Person } from '../types/game';
 import { generatePeersIfNeeded } from './omegaEngine';
@@ -391,19 +405,30 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         ],
       },
     );
+    for (const raw of UNIVERSITY_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, 'Sinh viên Đại học', age));
+    }
   }
 
-  // D. REGULAR 26 CAREER TRACKS (TAILORED OCCUPATIONAL DILEMMAS!)
+  // D. REGULAR 26 CAREER TRACKS (8+ TAILORED OCCUPATIONAL DILEMMAS PER TRACK + 19 UNIVERSAL OFFICE DRAMAS!)
   if (state.job) {
-    const trackPool =
-      TRACK_CAREER_SCENARIOS[state.job.trackId] ??
-      NEW_TRACK_CAREER_SCENARIOS[state.job.trackId] ??
-      [];
+    const trackPool = [
+      ...(TRACK_CAREER_SCENARIOS[state.job.trackId] ?? []),
+      ...(NEW_TRACK_CAREER_SCENARIOS[state.job.trackId] ?? []),
+      ...(CAREER_SCENARIOS_PACK_A[state.job.trackId] ?? []),
+      ...(CAREER_SCENARIOS_PACK_B1[state.job.trackId] ?? []),
+      ...(CAREER_SCENARIOS_PACK_B2[state.job.trackId] ?? []),
+    ];
     for (const raw of trackPool) {
       list.push(hydratePlaceholders(raw, bossName, coworkerName, state.job.title, age));
     }
 
-    // Generic universal workplace dilemmas with real Boss & Coworker names
+    // 18 Universal BitLife Workplace & Office Politics Dilemmas hydrated with real Boss & Coworker names
+    for (const raw of UNIVERSAL_WORKPLACE_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, state.job.title, age));
+    }
+
+    // Classic workplace credit-theft dilemma with real Boss & Coworker names
     list.push({
       id: 'dyn_work_credit_thief',
       title: `Đồng nghiệp ${coworkerName} cướp trắng công lao dự án`,
@@ -627,8 +652,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
       },
     );
 
-    // Hydrate all 12+ additional Megabank CEO corporate blueprints dynamically!
-    for (const bp of MEGABANK_CEO_BLUEPRINTS) {
+    // Hydrate all 24+ Megabank + Extra Executive CEO corporate blueprints dynamically (28+ CEO scenarios total!)
+    const allCeoBlueprints = [...MEGABANK_CEO_BLUEPRINTS, ...EXTRA_CEO_BLUEPRINTS];
+    for (const bp of allCeoBlueprints) {
       const replaceCompany = (txt: string) => txt.replace(/\{COMPANY\}/g, biz.companyName);
       list.push({
         id: `dyn_${bp.id}`,
@@ -696,6 +722,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         },
       ],
     });
+    for (const raw of ROYALTY_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, state.royalty.title, age));
+    }
   }
 
   if (state.politics) {
@@ -736,6 +765,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         },
       ],
     });
+    for (const raw of POLITICS_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, state.politics.title, age));
+    }
   }
 
   if (state.proAthlete) {
@@ -778,6 +810,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         },
       ],
     });
+    for (const raw of PRO_ATHLETE_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, state.proAthlete.clubName, age));
+    }
   }
 
   if (state.specialCareer) {
@@ -835,6 +870,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         },
       ],
     });
+    for (const raw of SPECIAL_STAR_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, sc.title, age));
+    }
   }
 
   if (state.mafia || state.undergroundLab) {
@@ -906,6 +944,12 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
     });
   }
 
+  if (state.mafia || state.undergroundLab || state.ownedCasino) {
+    for (const raw of MAFIA_CASINO_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, 'Ông Trùm Ngầm', age));
+    }
+  }
+
   if (state.military) {
     list.push({
       id: 'dyn_mil_night_exercise',
@@ -938,6 +982,9 @@ export function buildOccupationalOrRoleCandidates(state: LifeState, rng: RNG): L
         },
       ],
     });
+    for (const raw of MILITARY_EXTRA_SCENARIOS) {
+      list.push(hydratePlaceholders(raw, bossName, coworkerName, state.military.rankTitle, age));
+    }
   }
 
   if (state.vampire?.isVampire) {
@@ -1594,11 +1641,18 @@ export function buildAnnualBitLifeEvents(
   const unseenOcc = occPool.filter((c) => !state.seenEventIds.includes(c.id));
   const unseenPersonal = personalPool.filter((c) => !state.seenEventIds.includes(c.id));
 
+  // Prefer profession-specific dilemmas first before universal office dilemmas so each career feels distinct!
+  const pickBestOccupational = (pool: LifeEvent[]): LifeEvent => {
+    const specialized = pool.filter((e) => !e.id.startsWith('work_uni_') && e.id !== 'dyn_work_credit_thief');
+    const chosenPool = specialized.length > 0 && rng() < 0.72 ? specialized : pool;
+    return chosenPool[randInt(0, chosenPool.length - 1, rng)];
+  };
+
   if (state.age >= 19) {
     if (unseenOcc.length > 0 && unseenPersonal.length > 0) {
-      const p1 = unseenOcc[randInt(0, unseenOcc.length - 1, rng)];
+      const p1 = pickBestOccupational(unseenOcc);
       const p2Pool = unseenPersonal.filter((e) => e.id !== p1.id);
-      if (p2Pool.length > 0 && rng() < 0.65) {
+      if (p2Pool.length > 0 && rng() < 0.82) {
         const p2 = p2Pool[randInt(0, p2Pool.length - 1, rng)];
         return {
           primary: { ...p1, queueStepLabel: 'Tình huống 1/2' },
@@ -1606,10 +1660,23 @@ export function buildAnnualBitLifeEvents(
         };
       }
       const single =
-        rng() < 0.6
+        rng() < 0.68
           ? p1
           : unseenPersonal[randInt(0, unseenPersonal.length - 1, rng)];
       return { primary: single, queued: [] };
+    }
+
+    if (unseenOcc.length > 0) {
+      const p1 = pickBestOccupational(unseenOcc);
+      const remOcc = unseenOcc.filter((e) => e.id !== p1.id);
+      if (remOcc.length > 0 && rng() < 0.55) {
+        const p2 = remOcc[randInt(0, remOcc.length - 1, rng)];
+        return {
+          primary: { ...p1, queueStepLabel: 'Tình huống 1/2' },
+          queued: [{ ...p2, queueStepLabel: 'Tình huống 2/2' }],
+        };
+      }
+      return { primary: p1, queued: [] };
     }
 
     if (unseenPersonal.length > 0) {
@@ -1625,8 +1692,10 @@ export function buildAnnualBitLifeEvents(
       return { primary: p1, queued: [] };
     }
 
-    if (unseenOcc.length > 0) {
-      return { primary: unseenOcc[randInt(0, unseenOcc.length - 1, rng)], queued: [] };
+    // Infinite procedural occupational fallback when a veteran player exhausts 30+ handcrafted events!
+    const procBackup = buildProceduralCareerBackup(state, rng);
+    if (procBackup) {
+      return { primary: procBackup, queued: [] };
     }
 
     const recent25 = state.seenEventIds.slice(-25);
@@ -1653,25 +1722,167 @@ export function buildAnnualBitLifeEvents(
   };
 }
 
+// ======================== 3B. INFINITE PROCEDURAL CAREER GENERATOR (NEVER RUNS DRY!) ========================
+
+function buildProceduralCareerBackup(state: LifeState, rng: RNG): LifeEvent | null {
+  const age = state.age;
+  const peers = state.peers && state.peers.length > 0 ? state.peers : generatePeersIfNeeded(state, rng);
+  const bossName = peers.find((p) => p.role === 'boss')?.name ?? generateVietnameseName('male', rng);
+  const coworkerName =
+    peers.find((p) => p.role === 'coworker')?.name ?? generateVietnameseName('female', rng);
+  const clientCities = ['Singapore', 'Tokyo', 'Seoul', 'TP.HCM', 'Hà Nội', 'Đà Nẵng', 'Sydney', 'London'];
+  const city = clientCities[randInt(0, clientCities.length - 1, rng)];
+  const seq = state.seenEventIds.length + 1;
+
+  if (state.business) {
+    const biz = state.business;
+    const stake = Math.max(120_000_000, Math.round(biz.valuation * 0.06));
+    const themes = [
+      {
+        title: `Đoàn đối tác từ ${city} đàm phán đơn hàng lớn tại "${biz.companyName}"`,
+        prompt: `Phái đoàn doanh nghiệp lớn tại ${city} vừa ghé trụ sở ${biz.companyName} đề xuất hợp đồng phân phối độc quyền trị giá ${formatVND(stake * 2)} nhưng ép chiết khấu sâu 18% ngay trong hôm nay!`,
+        aLabel: `Đàm phán cứng giữ giá trị thương hiệu, đổi lại cam kết bảo hành 5 sao VIP`,
+        aText: `Đối tác ${city} nể phục bản lĩnh Chủ tịch và ký hợp đồng chính thức (+14% định giá & +${formatVND(Math.round(stake * 0.45))} tiền tươi)!`,
+        bLabel: `Chấp nhận chiết khấu 18% đổi lấy thanh toán trước 100% tiền mặt (+${formatVND(Math.round(stake * 0.85))})`,
+        bText: `Dòng tiền tươi +${formatVND(Math.round(stake * 0.85))} chảy thẳng vào quỹ ${biz.companyName}!`,
+      },
+      {
+        title: `Cuộc đua công nghệ mới tại chi nhánh ${city} của "${biz.companyName}"`,
+        prompt: `Đối thủ vừa tung sản phẩm cạnh tranh trực diện vào phân khúc chủ lực của ${biz.companyName}! Giám đốc R&D xin Chủ tịch duyệt ngân sách ${formatVND(Math.round(stake * 0.25))} để tung phiên bản đột phá phản công!`,
+        aLabel: `Duyệt chi đầu tư mạnh vào chất lượng vượt trội đè bẹp đối thủ`,
+        aText: `Phiên bản mới của ${biz.companyName} cháy hàng kỷ lục đẩy định giá tăng vọt +18%!`,
+        bLabel: `Tối ưu hóa chi phí vận hành & chia cổ tức tiền mặt nóng cho Chủ tịch (+${formatVND(Math.round(stake * 0.5))})`,
+        bText: `Giữ vững biên lợi nhuận và rút thêm +${formatVND(Math.round(stake * 0.5))} lợi nhuận ròng!`,
+      },
+    ];
+    const t = themes[randInt(0, themes.length - 1, rng)];
+    return {
+      id: `proc_ceo_${age}_${seq}`,
+      title: t.title,
+      category: 'money',
+      contextBadge: '🏢 Thương Trường Động (CEO)',
+      minAge: age,
+      maxAge: age,
+      prompt: t.prompt,
+      choices: [
+        {
+          id: 'proc_ceo_a',
+          label: t.aLabel,
+          outcomes: [
+            {
+              text: t.aText,
+              delta: { cash: Math.round(stake * 0.45), smarts: 4, fame: 8, happiness: 14 },
+              businessValuationDeltaPct: 16,
+            },
+          ],
+        },
+        {
+          id: 'proc_ceo_b',
+          label: t.bLabel,
+          outcomes: [
+            {
+              text: t.bText,
+              delta: { cash: Math.round(stake * 0.7), happiness: 12 },
+              businessValuationDeltaPct: 6,
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  if (state.job) {
+    const bonus = Math.max(25_000_000, Math.round(state.job.salary * 0.18));
+    const trackName =
+      CAREER_TRACKS.find((t) => t.id === state.job?.trackId)?.name ?? state.job.title;
+    const scenarios = [
+      {
+        title: `Dự án trọng điểm kết nối đối tác ${city} giao cho ${state.job.title}`,
+        prompt: `Sếp ${bossName} tin tưởng giao bạn (${state.job.title}) và ${coworkerName} xử lý hồ sơ đối tác lớn từ ${city} trong 72 giờ — làm xuất sắc sẽ được thưởng nóng ${formatVND(bonus)} và cộng mạnh KPI!`,
+        aLabel: `Chủ trì lập kế hoạch sắc bén, thức đêm hoàn thiện vượt kỳ vọng 150%!`,
+        aText: `Đối tác ${city} khen nức nở! Sếp ${bossName} duyệt thưởng nóng +${formatVND(bonus)} và tăng lương +10%!`,
+        bLabel: `Phối hợp nhịp nhàng cùng ${coworkerName} làm đúng tiến độ an toàn, giữ sức khỏe`,
+        bText: `Hoàn thành êm đẹp đúng hạn chót, nhận thưởng dự án +${formatVND(Math.round(bonus * 0.5))}!`,
+      },
+      {
+        title: `Tranh luận chuyên môn nảy lửa cùng ${coworkerName} trước mặt Sếp ${bossName}`,
+        prompt: `Trong phiên đánh giá quý ngành ${trackName}, ${coworkerName} đề xuất phương án cắt giảm chất lượng để chạy kịp chỉ tiêu, trái ngược hoàn toàn với đề xuất bài bản của bạn!`,
+        aLabel: `Trình bày số liệu thực tế thuyết phục Sếp ${bossName} chọn phương án chất lượng bền vững của bạn!`,
+        aText: `Sếp ${bossName} duyệt 100% đề án của bạn, doanh thu tăng mạnh kèm thưởng nóng +${formatVND(bonus)}!`,
+        bLabel: `Dung hòa ưu điểm của cả hai phương án để cả đội đồng lòng triển khai thần tốc`,
+        bText: `Đội nhóm đoàn kết vượt chỉ tiêu quý, bạn được cộng +16% KPI và +${formatVND(Math.round(bonus * 0.55))}!`,
+      },
+    ];
+    const picked = scenarios[randInt(0, scenarios.length - 1, rng)];
+    return {
+      id: `proc_job_${state.job.trackId}_${age}_${seq}`,
+      title: picked.title,
+      category: 'career',
+      contextBadge: `💼 Tình Huống Nghề (${trackName})`,
+      minAge: age,
+      maxAge: age,
+      prompt: picked.prompt,
+      choices: [
+        {
+          id: 'proc_job_a',
+          label: picked.aLabel,
+          outcomes: [
+            {
+              text: picked.aText,
+              delta: { cash: bonus, smarts: 4, happiness: 14 },
+              salaryRaisePct: 10,
+              jobPerformanceDelta: 20,
+            },
+          ],
+        },
+        {
+          id: 'proc_job_b',
+          label: picked.bLabel,
+          outcomes: [
+            {
+              text: picked.bText,
+              delta: { cash: Math.round(bonus * 0.55), karma: 8, happiness: 12 },
+              jobPerformanceDelta: 16,
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  return null;
+}
+
 // ======================== 4. ON-DEMAND "TÌNH HUỐNG NGHỀ NGHIỆP NÓNG" TRIGGER ========================
 
 export function triggerCareerSituationNow(state: LifeState, rng: RNG = Math.random): LifeState {
   if (!state.alive || state.activeEvent || state.pendingPolice) return state;
 
   const takenCount = state.actionsTakenThisYear.filter((a) => a.startsWith('career_sit_')).length;
-  if (takenCount >= 2) {
+  if (takenCount >= 3) {
     return {
       ...state,
       lastOutcomeToast: {
-        title: 'Đã xử lý hết tình huống nóng năm nay',
-        text: 'Hãy bấm + TUỔI sang năm mới để tiếp tục đón các ngã rẽ sự nghiệp & thương trường mới!',
+        title: 'Đã xử lý đủ 3 tình huống nóng năm nay',
+        text: 'Hãy bấm + TUỔI sang năm mới để tiếp tục đón thêm hàng trăm tình huống nghề nghiệp & thương trường mới!',
         tone: 'neutral',
       },
     };
   }
 
   const occPool = buildOccupationalOrRoleCandidates(state, rng);
-  const picked = pickFreshEvent(occPool, state.seenEventIds, rng);
+  const unseenOcc = occPool.filter((c) => !state.seenEventIds.includes(c.id));
+  let picked: LifeEvent | null = null;
+  if (unseenOcc.length > 0) {
+    const specialized = unseenOcc.filter(
+      (e) => !e.id.startsWith('work_uni_') && e.id !== 'dyn_work_credit_thief',
+    );
+    const pool = specialized.length > 0 && rng() < 0.75 ? specialized : unseenOcc;
+    picked = pool[randInt(0, pool.length - 1, rng)];
+  } else {
+    picked = buildProceduralCareerBackup(state, rng) ?? pickFreshEvent(occPool, state.seenEventIds, rng);
+  }
+
   if (!picked) {
     return {
       ...state,

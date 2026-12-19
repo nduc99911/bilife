@@ -950,7 +950,7 @@ export const App: React.FC = () => {
         <div className="ledger-brand">
           <span className="brand-seal bitlife-seal-red">B</span>
           <div>
-            <h2>BiLife VN v6.0 APK</h2>
+            <h2>BiLife VN v6.1 APK</h2>
             <p className="muted-sm">Mô Phỏng Trọn Vẹn Kiếp Người Việt Nam</p>
           </div>
         </div>

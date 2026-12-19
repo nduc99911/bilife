@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER_TRACKS, formatVND } from '../data/worldData';
+import { LifeState } from '../types/game';
 import {
   adoptPet,
   applyGodModeEdit,
@@ -76,7 +77,10 @@ import {
   resolveCustomFreeTextChoice,
   rewindTimeMachine,
 } from './omegaEngine';
-import { triggerCareerSituationNow } from './scenarioGenerator';
+import {
+  buildOccupationalOrRoleCandidates,
+  triggerCareerSituationNow,
+} from './scenarioGenerator';
 import {
   goOnWorldVacation,
   performAdvancedCrime,
@@ -780,5 +784,101 @@ describe('BiLife Complete Simulation Engine (v2.0)', () => {
     let soldier = enlistMilitary({ ...ceo, business: null, age: 22, health: 90 }, 'special_forces', rng);
     soldier = performExpandedSpecialRoleAction(soldier, 'mil_command_academy', () => 0.1);
     expect(soldier.military?.rankIndex).toBeGreaterThanOrEqual(3);
+  });
+
+  it('guarantees v6.1 Grand Career Scenario Expansion: 27+ unique scenarios per all 26 tracks, 28+ CEO, 7+ per Special Role & infinite procedural fallback', () => {
+    const rng = createSeededRng(6100);
+    const base = createNewLife({ fullName: 'Trần Quang Minh', gender: 'male' }, rng);
+
+    // 1. Every single one of all 26 career tracks must yield >= 27 unique scenarios (8+ track-specific + 19 universal workplace), 0 unhydrated placeholders
+    for (const track of CAREER_TRACKS) {
+      const worker: LifeState = {
+        ...base,
+        age: 26,
+        job: {
+          trackId: track.id,
+          title: track.tiers[0].title,
+          tierIndex: 0,
+          salary: track.tiers[0].baseSalary,
+          performance: 60,
+          yearsInTrack: 1,
+          yearsInTier: 1,
+        },
+      };
+      const pool = buildOccupationalOrRoleCandidates(worker, rng);
+      const uniqueIds = new Set(pool.map((e) => e.id));
+      expect(uniqueIds.size).toBe(pool.length);
+      expect(pool.length).toBeGreaterThanOrEqual(27);
+      const specializedCount = pool.filter(
+        (e) => !e.id.startsWith('work_uni_') && e.id !== 'dyn_work_credit_thief',
+      ).length;
+      expect(specializedCount).toBeGreaterThanOrEqual(8);
+      for (const ev of pool) {
+        expect(ev.title).not.toMatch(/\{(BOSS|COWORKER|JOB_TITLE|COMPANY)\}/);
+        expect(ev.prompt).not.toMatch(/\{(BOSS|COWORKER|JOB_TITLE|COMPANY)\}/);
+      }
+    }
+
+    // 2. CEO Business Empire must yield >= 28 unique CEO scenarios (0 unhydrated {COMPANY})
+    const ceo = startPlayerBusiness(
+      { ...base, age: 35, cash: 200_000_000_000 },
+      'megacity_developer',
+      'Kaze AI Holdings',
+      rng,
+    );
+    expect(ceo.business).not.toBeNull();
+    const ceoPool = buildOccupationalOrRoleCandidates(ceo, rng);
+    expect(new Set(ceoPool.map((e) => e.id)).size).toBe(ceoPool.length);
+    expect(ceoPool.length).toBeGreaterThanOrEqual(28);
+    for (const ev of ceoPool) {
+      expect(ev.title).not.toContain('{COMPANY}');
+      expect(ev.prompt).not.toContain('{COMPANY}');
+    }
+
+    // 3. Special Roles (Military, Politics, Royalty, Pro Athlete, Star, Mafia, University) must each have >= 7 unique scenarios
+    const mil = enlistMilitary({ ...base, age: 23, health: 90 }, 'navy', rng);
+    expect(buildOccupationalOrRoleCandidates(mil, rng).length).toBeGreaterThanOrEqual(7);
+
+    let pol = { ...base, age: 40, smarts: 96, karma: 90, fame: 80, cash: 20_000_000_000 };
+    pol = runForPoliticalOffice(pol, 2, 'economy', rng);
+    expect(buildOccupationalOrRoleCandidates(pol, rng).length).toBeGreaterThanOrEqual(7);
+
+    const royal = createNewLife({ fullName: 'Nguyễn Phúc Minh', gender: 'male', isBornRoyal: true }, rng);
+    expect(buildOccupationalOrRoleCandidates({ ...royal, age: 25 }, rng).length).toBeGreaterThanOrEqual(7);
+
+    let ath = { ...base, age: 22, health: 95 };
+    ath = practiceMasterySkill(ath, 'athletics', rng);
+    ath = signProAthleteCareer(ath, 'football', rng);
+    expect(buildOccupationalOrRoleCandidates(ath, rng).length).toBeGreaterThanOrEqual(7);
+
+    let star = { ...base, age: 24, smarts: 92 };
+    star = practiceMasterySkill(star, 'music', rng);
+    star = startSpecialStarCareer(star, 'musician', rng);
+    expect(buildOccupationalOrRoleCandidates(star, rng).length).toBeGreaterThanOrEqual(7);
+
+    const maf = joinMafiaSyndicate({ ...base, age: 26, karma: 25 }, rng);
+    expect(maf.mafia).not.toBeNull();
+    expect(buildOccupationalOrRoleCandidates(maf, rng).length).toBeGreaterThanOrEqual(7);
+
+    const uni = enrollUniversity({ ...base, age: 19, smarts: 90, cash: 200_000_000 }, 'cs', rng);
+    expect(buildOccupationalOrRoleCandidates(uni, rng).length).toBeGreaterThanOrEqual(7);
+
+    // 4. On-demand trigger supports 3 situations/year & seamlessly generates procedural backup after all handcrafted events are seen!
+    let exhaustedCeo: LifeState = {
+      ...ceo,
+      seenEventIds: ceoPool.map((e) => e.id),
+      actionsTakenThisYear: [],
+      activeEvent: null,
+    };
+    for (let i = 0; i < 3; i++) {
+      exhaustedCeo = triggerCareerSituationNow(exhaustedCeo, rng);
+      expect(exhaustedCeo.activeEvent).not.toBeNull();
+      expect(exhaustedCeo.activeEvent!.id).toContain('proc_ceo_');
+      exhaustedCeo = resolveEventChoice(exhaustedCeo, exhaustedCeo.activeEvent!.choices[0].id, rng);
+    }
+    // 4th attempt in same year should politely toast cap reached
+    const capped = triggerCareerSituationNow(exhaustedCeo, rng);
+    expect(capped.activeEvent).toBeNull();
+    expect(capped.lastOutcomeToast?.title).toContain('3 tình huống');
   });
 });
